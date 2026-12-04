@@ -1,0 +1,19 @@
+/* colours, buttons, panels */
+:root{--panel:rgba(12,14,38,.8);--panel2:rgba(22,26,62,.86);--line:rgba(255,255,255,.14);--txt:#eef1ff;--mut:#9aa3c7;--acc:#4ad8ff;--acc2:#ff9a4a;--good:#7affb0;--bad:#ff6a8a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#04040c;color:var(--txt);font-family:"Avenir Next","Segoe UI","Trebuchet MS",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#wrap{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:#000;overflow:hidden}
+#cv{position:absolute;inset:0;width:1280px;height:720px;display:block}
+.off{display:none!important}
+button{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;transition:transform .08s,background .15s,border-color .15s}
+button:hover{background:rgba(48,56,120,.9);border-color:rgba(255,255,255,.35)}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+button.big{font-weight:800;letter-spacing:.12em;font-size:21px;padding:14px 38px;background:linear-gradient(180deg,#ffb35a,#ff7a2a);border:0;color:#2a1000;box-shadow:0 6px 24px rgba(255,140,50,.45)}
+button.big:hover{background:linear-gradient(180deg,#ffc27a,#ff8a3a)}
+.screen{position:absolute;inset:0;z-index:20}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+/* low graphics: no live blur behind panels (expensive over a moving canvas) */
+body.lowfx *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.lowfx{--panel:rgba(12,14,38,.92)}

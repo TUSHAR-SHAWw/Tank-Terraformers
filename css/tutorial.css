@@ -1,0 +1,17 @@
+/* tutorial, coach marks, rotate-device notice */
+#tutBody h2{margin:0 0 10px}
+#tutBody p{margin:0 auto;max-width:520px;color:#d0d6f6;line-height:1.5;font-size:17px;min-height:96px}
+#coach{position:absolute;inset:0;z-index:60}
+#coachHole{position:absolute;border-radius:14px;border:3px solid var(--acc);box-shadow:0 0 0 2600px rgba(4,4,16,.74),0 0 26px 2px var(--acc);pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s;animation:cpulse 1.3s infinite}
+@keyframes cpulse{50%{border-color:#fff}}
+#coachCard{position:absolute;width:400px;padding:16px 20px 14px;background:#0e1234;border:1px solid rgba(255,255,255,.28);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#coachCard .cn{font-size:13.5px;letter-spacing:.18em;color:var(--acc);font-weight:800}
+#coachCard h3{margin:4px 0 6px;font-size:24px}
+#coachCard p{margin:0 0 14px;font-size:18px;line-height:1.45;color:#e2e7ff}
+#coachCard .cb{display:flex;justify-content:space-between;align-items:center}
+#coachArrow{position:absolute;width:16px;height:16px;background:#0e1234;border:0 solid rgba(255,255,255,.28);transform:rotate(45deg);display:none}
+#coachCard.dn #coachArrow{display:block;bottom:-9px;border-width:0 1px 1px 0}
+#coachCard.up #coachArrow{display:block;top:-9px;border-width:1px 0 0 1px}
+#btnAuto2:disabled{opacity:.35}
+#rotate{position:fixed;inset:0;z-index:99;background:#05050f;display:none;align-items:center;justify-content:center;text-align:center;font-size:21px;padding:30px}
+@media (orientation:portrait) and (max-width:700px){#rotate{display:flex}}
