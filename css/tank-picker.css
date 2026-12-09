@@ -22,3 +22,22 @@
 .sc.sold.eq{opacity:1;border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
 .sc .stat{font-size:13.5px;line-height:1.3;color:#c8d0f0;min-height:30px}
 input{user-select:text;-webkit-user-select:text;-moz-user-select:text}
+
+/* COMPACT HOME SETUP PANEL: stays inside the page (10px gap at the bottom) even with many tanks/paints owned or in P v P; scrolls only as a last resort */
+#title .setup{top:30px;padding:18px 26px;gap:13px;max-height:calc(100% - 40px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+#title .setup>*{flex:none}
+#title .setup .field label{margin-bottom:6px;font-size:12.5px}
+#title .setup .fhead{margin-bottom:6px}
+#title .setup .chip{padding:5px 11px;font-size:14px}
+#title .setup #chMode .chip{padding:4px 11px;font-size:13px}
+#title .setup .tp-more{padding:4px 10px;font-size:12.5px}
+#title .setup .field small{margin-top:5px;font-size:13px;min-height:0}
+#title .setup input#inName,#title .setup input#inName2{padding:6px 11px;font-size:16px}
+#title .setup .tankpick{gap:12px}
+#title .setup #tankPrev{width:120px;height:76px}
+#title .setup .tp-col{gap:7px}
+#title .setup .chips{gap:6px}
+#title .setup .sw{width:24px;height:24px;border-width:2px}
+#title .setup #swatches,#title .setup #swatches2{gap:7px;padding:2px;max-height:62px;overflow-y:auto;overflow-x:hidden;align-content:flex-start;scrollbar-width:thin}
+#title .setup #chModel2{margin-top:7px}
+#title .setup .p2row{gap:12px}
