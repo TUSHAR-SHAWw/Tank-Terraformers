@@ -52,7 +52,7 @@ function sliceLand(w, cx, cut, owner) {
       this.t += dt; const nr = Math.min(R, this.reach + SP * dt);
       for (let x = (cx - nr) | 0; x <= cx + nr; x++) {
         if (x < 0 || x >= VW || this.d[x]) continue; this.d[x] = 1; let any = 0;
-        for (let y = 0; y < cut; y++) { const i = y * VW + x; if (T.mask[i]) { T.mask[i] = 0; T.mk[i] = 0; T.ft[i] = 0; T.bz[i] = 0; any++; } }
+        for (let y = 0; y < Math.min(cut, BED_Y); y++) { const i = y * VW + x; if (T.mask[i]) { T.mask[i] = 0; T.mk[i] = 0; T.ft[i] = 0; T.bz[i] = 0; any++; } }
         if (any && Math.random() < .5) FX.debris(x, cut - rnd(0, Math.min(70, any)), 1 + (any > 40 ? 1 : 0), null, 130);
         if (any > 6 && Math.random() < .25) FX.dust(x, cut - rnd(0, 40), 1, '#c9b9a0', 8);
       }

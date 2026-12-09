@@ -11,6 +11,7 @@ const THEMES = [
 
 /* ----------------------------------------------------------- TERRAIN */
 const SETTLE_DELAY = .42, SETTLE_MAX = 1.6; // seconds the ground waits after the last change before unsupported chunks let go
+const BEDROCK = 60, BED_Y = VH - BEDROCK, GROUND_RAISE = 40;   // BEDROCK: unbreakable floor, rows BED_Y..VH-1 can never be carved away. GROUND_RAISE: px every map type's ground is lifted
 const MK = [null, [26, 18, 16, .88], [205, 240, 255, .8], [110, 200, 40, .62], [100, 40, 160, .7], [34, 40, 58, .85], [14, 8, 10, .95], [40, 16, 10, .9]];
 const FEAT = [null, [128, 124, 136], [84, 80, 96], [120, 255, 200], [236, 226, 196], [96, 60, 38]];   // 1 rock, 2 dark rock, 3 ore, 4 bone, 5 root
 const ORE = [[120, 255, 200], [255, 190, 70], [140, 225, 255], [255, 120, 50], [100, 255, 235]];
@@ -89,7 +90,7 @@ const T = {
         gy[x] = lerp(gy[x], avg, w);
       }
     }
-    for (let x = 0; x < VW; x++) { gy[x] = clamp(gy[x], 170, 585); this.colN[x] = Math.random(); }
+    for (let x = 0; x < VW; x++) { gy[x] = clamp(gy[x] - GROUND_RAISE, 170 - GROUND_RAISE, 585 - GROUND_RAISE); this.colN[x] = Math.random(); }
     this.mask.fill(0); this.mk.fill(0); this.ft.fill(0); this.bz.fill(0); this.chunks.length = 0; this.need = false; this.sbOn = false;
     for (let x = 0; x < VW; x++) { const y0 = gy[x] | 0; for (let y = y0; y < VH; y++) this.mask[y * VW + x] = 1; }
     this.dirty0 = 0; this.dirty1 = VW - 1; this.version++;
@@ -110,14 +111,14 @@ const T = {
   },
   carve(cx, cy, r) {
     const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(VW - 1, Math.ceil(cx + r));
-    const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(VH - 1, Math.ceil(cy + r)), r2 = r * r;
+    const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(BED_Y - 1, Math.ceil(cy + r)), r2 = r * r;
     let n = 0;
     for (let y = y0; y <= y1; y++) { const dy = y - cy, row = y * VW; for (let x = x0; x <= x1; x++) { const dx = x - cx; if (dx * dx + dy * dy <= r2 && this.mask[row + x]) { this.mask[row + x] = 0; this.mk[row + x] = 0; this.ft[row + x] = 0; this.bz[row + x] = 0; n++; } } }
     if (n) this.mark(x0, x1, y0, y1);
     return n;
   },
   carveRect(x0, y0, x1, y1) {
-    x0 = Math.max(0, x0 | 0); x1 = Math.min(VW - 1, x1 | 0); y0 = Math.max(0, y0 | 0); y1 = Math.min(VH - 1, y1 | 0);
+    x0 = Math.max(0, x0 | 0); x1 = Math.min(VW - 1, x1 | 0); y0 = Math.max(0, y0 | 0); y1 = Math.min(BED_Y - 1, y1 | 0);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const j = y * VW + x; this.mask[j] = 0; this.mk[j] = 0; this.ft[j] = 0; this.bz[j] = 0; }
     this.mark(x0, x1);
   },
@@ -321,7 +322,14 @@ const T = {
           r = lerp(r, M[0], a); g = lerp(g, M[1], a); b = lerp(b, M[2], a);
           if (ty === 2 && n > .88) { r = g = b = 255; } else if (ty === 7 && n > .92) { r = 255; g = 140; b = 40; } else if (ty === 5 && n > .95) { r = 150; g = 230; b = 255; }
         }
-        const bzv = this.bz[i];
+        if (y >= BED_Y) {                      // bedrock: dark stone tinted by the map's deep-dirt colour, always drawn the same
+          const bk = y - BED_Y, br = ((y / 9) | 0) & 1, mortar = ((x + br * 17) % 34) === 0 || bk % 9 === 8;
+          const sb = Math.sin(y * .5 + Math.sin(x * .03) * 2) * 4, k = (n - .5) * 24 + sb - (mortar ? 14 : 0);
+          r = th.d2[0] * .35 + 40 + k; g = th.d2[1] * .35 + 40 + k; b = th.d2[2] * .35 + 46 + k;
+          if (n > .97) { r += 26; g += 26; b += 26; } else if (n < .03) { r -= 18; g -= 18; b -= 18; }
+          if (bk === 0) { r += 34; g += 34; b += 34; } else if (bk === 1) { r += 14; g += 14; b += 14; }
+        }
+        const bzv = y >= BED_Y ? 0 : this.bz[i];
         if (bzv) {
           const hl = n > .86 ? 1.15 : n < .1 ? .85 : 1;
           if (bzv === 1) { r = lerp(r, 255 * hl, .84); g = lerp(g, 74 * hl, .84); b = lerp(b, 216 * hl, .84); } else { r = lerp(r, 74 * hl, .84); g = lerp(g, 255 * hl, .84); b = lerp(b, 200 * hl, .84); }
