@@ -1,0 +1,27 @@
+/* performance monitor panel (F3), see js/ui/perf-monitor.js */
+#perfmon{position:fixed;left:0;top:0;width:318px;z-index:90;padding:0 0 8px;background:rgba(8,10,28,.93);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.55);font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;color:var(--txt);user-select:none;-webkit-user-select:none;max-height:calc(100vh - 12px);overflow-y:auto}
+#perfmon .pmHead{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;cursor:grab;border-bottom:1px solid var(--line);letter-spacing:.14em;font-size:10px;color:var(--mut);touch-action:none}
+#perfmon .pmHead:active{cursor:grabbing}
+#perfmon .pmGrow{flex:1}
+#perfmon .pmBtn{padding:2px 8px;border-radius:6px;font:inherit;font-size:11px;line-height:1.3;letter-spacing:0}
+#perfmon .pmBig{display:flex;align-items:baseline;gap:6px;padding:8px 12px 4px}
+#perfmon .pmBig span{font-size:34px;font-weight:800;line-height:1;min-width:58px}
+#perfmon .pmBig small{color:var(--mut);font-size:11px;letter-spacing:.12em}
+#perfmon .pmSub{margin-left:auto;color:var(--mut)}
+#perfmon canvas{display:block;width:calc(100% - 24px);height:76px;margin:2px 12px 0;border:1px solid var(--line);border-radius:6px}
+#perfmon .pmLegend{display:flex;align-items:center;gap:4px;padding:3px 12px 0;color:var(--mut);font-size:10px}
+#perfmon .pmLegend i{display:inline-block;width:10px;height:0;border-top:2px dashed;margin-left:8px}
+#perfmon .pmLegend i:first-child{margin-left:0}
+#perfmon .pmLegend i.g{border-color:#7affb0}#perfmon .pmLegend i.y{border-color:#ffcd5a}
+#perfmon .pmLegend i.r{border:0;height:8px;width:8px;border-radius:2px;background:#ff5a7a}
+#perfmon .pmSec{margin:9px 12px 3px;padding-top:6px;border-top:1px solid var(--line);color:var(--mut);font-size:10px;letter-spacing:.12em}
+#perfmon .pmSec span{letter-spacing:0;color:var(--txt);margin-left:6px}
+#perfmon .pmGrid{display:grid;grid-template-columns:1fr auto;gap:1px 10px;padding:0 12px}
+#perfmon .pmGrid span{color:var(--mut)}
+#perfmon .pmGrid b{text-align:right;font-weight:700}
+#perfmon .pmLog{padding:0 12px;max-height:112px;overflow-y:auto;user-select:text;-webkit-user-select:text}
+#perfmon .pmRow{display:grid;grid-template-columns:42px 52px 1fr auto;gap:6px;padding:1px 0}
+#perfmon .pmRow b{color:#ff6a8a;text-align:right}
+#perfmon .pmRow span{color:var(--mut)}
+#perfmon .pmNone{color:var(--mut);opacity:.7}
+#perfmon .pmHint{margin:8px 12px 0;color:var(--mut);opacity:.6;font-size:10px}

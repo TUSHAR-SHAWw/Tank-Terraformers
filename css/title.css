@@ -1,0 +1,30 @@
+/* title screen */
+/* TITLE */
+#title{background:linear-gradient(90deg,rgba(6,6,24,.88) 0%,rgba(6,6,24,.55) 55%,rgba(6,6,24,.15) 100%)}
+.logo{position:absolute;left:80px;top:92px;font-weight:900;font-size:92px;line-height:.9;letter-spacing:.02em;text-shadow:0 6px 40px rgba(255,140,60,.35)}
+.logo span{display:block;background:linear-gradient(90deg,#ffd27a,#ff7a3a 60%,#ff4a8a);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:60px;letter-spacing:.01em;margin-top:6px;white-space:nowrap}
+.tag{position:absolute;left:84px;top:296px;width:420px;margin:0;color:#c9d0f2;font-size:20px;line-height:1.45}
+.btns{position:absolute;left:84px;top:470px;display:flex;gap:12px;flex-wrap:wrap;width:480px;align-items:center}
+.setup{position:absolute;right:70px;top:70px;width:560px;padding:26px 30px;display:flex;flex-direction:column;gap:18px}
+.field label{display:block;font-size:13px;letter-spacing:.16em;color:var(--mut);margin-bottom:8px;font-weight:700}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{padding:7px 13px;border-radius:999px;font-size:15px;font-weight:600}
+.chip.on{background:linear-gradient(180deg,#5ae0ff,#2a9ad8);color:#031624;border-color:transparent}
+.field small{display:block;margin-top:7px;color:var(--mut);font-size:14px;min-height:16px}
+input#inName{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:9px 12px;font:inherit;font-size:17px;width:200px;outline:none;user-select:text;-webkit-user-select:text}
+input#inName:focus{border-color:var(--acc)}
+input#inName2{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:9px 12px;font:inherit;font-size:17px;width:200px;flex:none;outline:none;user-select:text;-webkit-user-select:text}
+input#inName2:focus{border-color:var(--acc)}
+.p2row{display:flex;gap:14px;align-items:center}
+#swatches2{display:flex;gap:7px;flex-wrap:wrap;flex:1;min-width:0}
+#swatches2 .sw{width:26px;height:26px}
+#chMode{gap:5px}
+#chMode .chip{padding:4px 12px;font-size:13.5px;font-weight:800}
+#chModel2{margin-top:9px}
+#grid .gc.canpick{pointer-events:auto;cursor:pointer;opacity:.9}
+#swatches{display:flex;gap:9px}
+.sw{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.sw.on{border-color:#fff}
+.hint{position:absolute;left:84px;bottom:5px;color:var(--mut);font-size:15px}
+/* no live blur on the title screen: it was recomputed every frame over the moving battle, and the panels are nearly opaque anyway */
+#title .panel,#title .tile{backdrop-filter:none;-webkit-backdrop-filter:none}

@@ -1,0 +1,34 @@
+/* coins and tank/weapon store */
+.coin{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-3px;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc21a 55%,#b87a00);border:1.5px solid #8a5a00;box-shadow:inset 0 0 0 3px rgba(255,255,255,.18)}
+.coinbadge{position:absolute;display:inline-flex;align-items:center;gap:8px;padding:6px 16px 6px 12px;background:var(--panel);border:1px solid var(--line);border-radius:999px;font-weight:800;font-size:19px;z-index:3}
+.coinbadge small{font-size:13px;color:var(--mut);letter-spacing:.12em;font-weight:700;text-transform:uppercase;margin-left:4px}
+.coinbadge.shake{animation:shk .35s}
+@keyframes shk{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+#btnShop{background:linear-gradient(180deg,#ffe27a,#ffa820);color:#2a1600;border:0;font-weight:800}
+#btnShop:hover{background:linear-gradient(180deg,#fff0a0,#ffb840)}
+.gc.lock{opacity:.5;filter:grayscale(.6)}
+.gc.lock:hover{transform:none}
+.gc .lk{position:absolute;right:4px;top:4px;font-size:12px;font-style:normal;font-weight:900;letter-spacing:.1em;color:#2a1600;background:#ffc23a;padding:1px 5px;border-radius:6px}
+#store{background:radial-gradient(ellipse at 50% 30%,rgba(34,26,62,.88),rgba(4,4,16,.97))}
+#store header{position:absolute;left:0;right:0;top:18px;text-align:center}
+#store h2{margin:0;font-size:34px;letter-spacing:.1em;font-weight:900}
+#storeSub{margin-top:4px;color:var(--mut);font-size:16px}
+#sgrid{position:absolute;left:40px;right:40px;top:96px;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:152px;gap:12px}
+.sc{display:flex;flex-direction:column;gap:5px;padding:10px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;transition:transform .1s,border-color .15s}
+.sc:hover{transform:translateY(-3px);border-color:var(--c)}
+.sc .top{display:flex;gap:10px;align-items:center;margin-bottom:2px}
+.sc .top img{width:56px;height:56px;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.sc b{font-size:16px;display:block}
+.sc em{font-style:normal;font-size:13px;letter-spacing:.14em;font-weight:800;color:var(--c)}
+.sc .bar{margin-top:0}.sc .bar b{width:56px;font-size:13px;display:block}
+.buy{margin-top:auto;width:100%;padding:6px;font-weight:800;border:0;color:#2a1400;background:linear-gradient(180deg,#ffd45a,#ff9a1a)}
+.buy.no{background:#3a3550;color:#a6a2c4}
+.sc.sold{opacity:.6}.sc.sold .buy{background:#245a38;color:#8affb0}
+#storeInfo{position:absolute;left:40px;right:40px;top:590px;height:50px;padding:10px 16px;font-size:16px;color:#d0d6f6;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#store footer{position:absolute;left:0;right:0;bottom:22px;display:flex;gap:14px;justify-content:center}
+.rcoins{margin:0 0 16px;font-size:15px;color:var(--mut)}
+.tutart{height:170px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.tutart img{width:76px;height:76px}
+.tdots{display:flex;gap:7px;justify-content:center;margin:14px 0 16px}
+.tdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2)}
+.tdots i.on{background:var(--acc)}
