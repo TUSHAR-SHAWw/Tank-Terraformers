@@ -2,6 +2,8 @@
 // aim path drawn on the canvas
 /* ---------------------------------------------------- aim overlay (canvas) */
 const AIM_SHOW = 1;   // fraction of the predicted path shown while aiming (1 = the whole path, down to the landing spot)
+/** World position of the round aim handle at the end of the power line (same maths as aimFrom in ui/input.js). */
+function aimHandlePos(t) { const hpx = t.x + Math.sin(t.tilt) * 19, hpy = t.y - Math.cos(t.tilt) * 19, hD = Math.max(44, t.power * 2.3); return { x: hpx + Math.cos(t.angle * DEG) * hD, y: hpy - Math.sin(t.angle * DEG) * hD }; }
 function drawAimOverlay(c) {
   if (G.st !== 'aim' && G.st !== 'ai') return;
   const t = G.me; if (!t) return;

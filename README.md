@@ -34,8 +34,9 @@ Open only the files needed for the task. Edit in place; do not rewrite whole fil
 | data/save.js | save data, coins, unlocks |
 | ui/store.js | tank previews and the shop |
 | ui/tutorial.js | coach-mark tutorial |
-| ui/stage.js | auto-aim, screen fitting, tooltips, game state G |
+| ui/stage.js | auto-aim, window-size world (WORLD limits, applyWorldSize, fit), tooltips, game state G |
 | ui/performance.js | graphics quality (Auto / High / Low) |
+| ui/perf-monitor.js | F3 performance panel: FPS, frame graph, lag spikes, quality, memory, game load (PerfMon) |
 | ui/title.js | title screen and demo battle |
 | ui/draft.js | weapon draft screen |
 | game/match.js | match flow: start, turns, firing |
@@ -58,6 +59,7 @@ Open only the files needed for the task. Edit in place; do not rewrite whole fil
 | menus.css | results, main menu, tips, help, pause |
 | store.css | coins and tank/weapon store |
 | tutorial.css | tutorial, coach marks, rotate-device notice |
+| perf-monitor.css | F3 performance panel |
 | tank-picker.css | tank picker and store tabs (overrides, keep last) |
 
 ## Common edits
@@ -66,3 +68,10 @@ Open only the files needed for the task. Edit in place; do not rewrite whole fil
 - One weapon's stats or behaviour: search its name in `js/weapons/`; its look is `WSTY` in `js/world/shots.js`; its icon is in `js/ui/icons.js`
 - A new weapon may also need an entry in the AI lists (`js/ai/ai.js`) and starter list (`js/data/settings.js`)
 - Screen layout/text: `index.html`
+
+## Resizable world
+`VW` x `VH` (core/utils.js) are `let` and follow the window: 1 game unit = 1 screen pixel between 1280x720 and 2520x1080 (max 21:9), smaller windows shrink evenly, bigger ones scale up. Tune the limits in `WORLD` (ui/stage.js).
+The size is applied by `applyWorldSize()` at the start of every `World.reset()` (new match, demo, practice new map).
+Live resize: if the window gets bigger during a match, `liveGrow()` (ui/stage.js) calls `World.grow()` at a quiet moment (your turn, nothing in flight): `T.grow()` adds terrain on both sides and sky on top, tanks/props/camera are shifted, craters are kept. A smaller window only rescales; the map never shrinks mid-match.
+Tanks start on the original 1280-wide spacing, centred; extra width is terrain on both sides. Extra height is sky above (the terrain keeps its 720-row design, anchored to the bottom).
+Never hard-code 1280/720: use `VW`/`VH`. Terrain buffers are rebuilt in `T.init()`.

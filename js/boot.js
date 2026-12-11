@@ -4,7 +4,7 @@
 function boot() {
   const nw = n => { const o = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], t = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']; return n < 20 ? o[n] : t[(n / 10) | 0] + (n % 10 ? '-' + o[n % 10] : ''); };
   $('.tag').textContent = `Two tanks, one hill, ${nw(WEAPONS.length)} weapons. Draft your arsenal, read the wind, and reshape the battlefield one crater at a time.`;
-  Perf.apply(); T.init(); wireInput(); buildTitle(); demoWorld();
+  Perf.apply(); wireInput(); buildTitle(); demoWorld();
   SFX.setVol(Cfg.sfxVol / 100); Music.setVol(Cfg.musicVol / 100); if (Cfg.music === false) Music.toggle(); if (Cfg.sfx === false) SFX.toggle();
   requestAnimationFrame(frame);
 }

@@ -11,7 +11,7 @@ const THEMES = [
 
 /* ----------------------------------------------------------- TERRAIN */
 const SETTLE_DELAY = .42, SETTLE_MAX = 1.6; // seconds the ground waits after the last change before unsupported chunks let go
-const BEDROCK = 60, BED_Y = VH - BEDROCK, GROUND_RAISE = 40;   // BEDROCK: unbreakable floor, rows BED_Y..VH-1 can never be carved away. GROUND_RAISE: px every map type's ground is lifted
+const BEDROCK = 60, GROUND_RAISE = 40; let BED_Y = VH - BEDROCK;   // BEDROCK: unbreakable floor, rows BED_Y..VH-1 can never be carved away. GROUND_RAISE: px every map type's ground is lifted
 const MK = [null, [26, 18, 16, .88], [205, 240, 255, .8], [110, 200, 40, .62], [100, 40, 160, .7], [34, 40, 58, .85], [14, 8, 10, .95], [40, 16, 10, .9]];
 const FEAT = [null, [128, 124, 136], [84, 80, 96], [120, 255, 200], [236, 226, 196], [96, 60, 38]];   // 1 rock, 2 dark rock, 3 ore, 4 bone, 5 root
 const ORE = [[120, 255, 200], [255, 190, 70], [140, 225, 255], [255, 120, 50], [100, 255, 235]];
@@ -31,14 +31,23 @@ const FLOWER = ['#ff8ac8', '#ffd24a', '#ffffff', '#9ad8ff', '#ff9a6a'];
 const SMARK = { std: [1, 1, 1, '#ff8a3c'], small: [1, .9, 0, '#ff8a3c'], tiny: [1, .6, 0, ''], nuke: [1, 1.25, 1, '#ff8a3c'], fire: [7, 1.1, 0, '#ff6a2a'], acid: [3, 1, 0, '#9aff4a'], ice: [2, 1.1, 1, '#bff4ff'], elec: [5, .9, 0, '#8adfff'], void: [4, 1.1, 1, '#c27aff'] };
 const n_hasWorld = () => typeof World !== 'undefined' && World && World.crush;
 const T = {
-  mask: new Uint8Array(VW * VH), mk: new Uint8Array(VW * VH), ft: new Uint8Array(VW * VH), bz: new Uint8Array(VW * VH), sky: new Int16Array(VW), skyV: -1, sky0: new Int16Array(VW), vs: new Uint32Array(VW * VH), comp: new Int32Array(VW * VH), stk: new Int32Array(VW * VH),
+  mask: null, mk: null, ft: null, bz: null, sky: null, skyV: -1, sky0: null, vs: null, comp: null, stk: null,
   cause: null, epoch: 0, chunks: [], need: false, cd: 0, waited: 0, sb: [0, 0, 0, 0], sbOn: false, lutFor: null, lr: new Float32Array(256), lg: new Float32Array(256), lb: new Float32Array(256),
-  noise: new Uint8Array(VW * VH),
-  colN: new Float32Array(VW),
+  noise: null,
+  colN: null,
   theme: THEMES[0],
   cv: null, cx: null, img: null, d32: null,
-  dirty0: VW, dirty1: -1, version: 0,
+  dirty0: 0, dirty1: -1, version: 0, aw: 0, ah: 0,
+  /** (Re)build every per-pixel buffer for the current world size VW x VH. Cheap no-op when the size did not change. */
   init() {
+    if (this.aw === VW && this.ah === VH && this.mask) return;
+    this.aw = VW; this.ah = VH; BED_Y = VH - BEDROCK;
+    const n = VW * VH;
+    this.mask = new Uint8Array(n); this.mk = new Uint8Array(n); this.ft = new Uint8Array(n); this.bz = new Uint8Array(n);
+    this.sky = new Int16Array(VW); this.sky0 = new Int16Array(VW); this.skyV = -1;
+    this.vs = new Uint32Array(n); this.comp = new Int32Array(n); this.stk = new Int32Array(n);
+    this.noise = new Uint8Array(n); this.colN = new Float32Array(VW);
+    this.chunks.length = 0; this.need = false; this.sbOn = false; this.dirty0 = VW; this.dirty1 = -1; this.version++;
     this.cv = document.createElement('canvas'); this.cv.width = VW; this.cv.height = VH;
     this.cx = this.cv.getContext('2d');
     // CPU-side staging canvas: putImageData never touches the (GPU) terrain canvas, only a small blit does
@@ -46,7 +55,38 @@ const T = {
     this.scx = this.sc.getContext('2d', { willReadFrequently: true });
     this.img = this.scx.createImageData(VW, VH);
     this.d32 = new Uint32Array(this.img.data.buffer);
-    for (let i = 0; i < this.noise.length; i++) this.noise[i] = (Math.random() * 256) | 0;
+    for (let i = 0; i < n; i++) this.noise[i] = (Math.random() * 256) | 0;
+  },
+  /** Make the map bigger while a match is running: addL columns are added on the left, nw-ow-addL on the right, and nh-oh rows of sky on top.
+      Everything that exists stays exactly as it is (craters included), moved by (addL, addT); the new columns get fresh terrain that
+      continues the ground height at each seam. Only call when nothing is moving. The caller moves tanks and scenery. */
+  grow(nw, nh, addL, addT) {
+    const ow = this.aw, oh = this.ah, old = { mask: this.mask, mk: this.mk, ft: this.ft, bz: this.bz, noise: this.noise, sky0: this.sky0, colN: this.colN };
+    const oldSky = this.getSky(true).slice();
+    VW = nw; VH = nh; this.aw = 0; this.init();                                   // fresh zeroed buffers at the new size
+    for (const k of ['mask', 'mk', 'ft', 'bz', 'noise']) { const a = old[k], b = this[k]; for (let y = 0; y < oh; y++) b.set(a.subarray(y * ow, (y + 1) * ow), (y + addT) * nw + addL); }
+    for (let x = 0; x < ow; x++) { this.sky0[x + addL] = old.sky0[x] + addT; this.colN[x + addL] = old.colN[x]; }
+    const oy = nh - 720, gy = new Float32Array(nw), addR = nw - ow - addL;
+    const side = (x0, x1, seamX, h0, dir) => {                                    // ground height for columns x0..x1-1, continuing from h0 at the seam
+      const a1 = rnd(36, 66), a2 = rnd(14, 28), f1 = rnd(.0035, .0065), f2 = rnd(.01, .016), p1 = rnd(TAU), p2 = rnd(TAU), mid = rnd(390, 450) - GROUND_RAISE + oy;
+      for (let x = x0; x < x1; x++) {
+        const d = Math.abs(x - seamX) + 1, r = smooth(0, 160, d), pull = smooth(0, 700, d) * .45;
+        gy[x] = clamp(lerp(h0, mid, pull) + r * (a1 * Math.sin(d * f1 + p1) + a2 * Math.sin(d * f2 + p2)), 130 + oy, 545 + oy);
+      }
+    };
+    if (addL > 0) side(0, addL, addL, Math.min(oldSky[0] + addT, 545 + oy), -1);
+    if (addR > 0) side(addL + ow, nw, addL + ow - 1, Math.min(oldSky[ow - 1] + addT, 545 + oy), 1);
+    for (let pass = 0; pass < 3; pass++) for (const [x0, x1] of [[0, addL], [addL + ow, nw]]) {   // light smoothing, new columns only
+      const c = gy.slice(); for (let x = x0 + 1; x < x1 - 1; x++) gy[x] = (c[x - 1] + c[x] + c[x + 1]) / 3;
+    }
+    for (const [x0, x1] of [[0, addL], [addL + ow, nw]]) for (let x = x0; x < x1; x++) {
+      this.colN[x] = Math.random(); for (let i = 0; i < nh; i++) this.noise[i * nw + x] = (Math.random() * 256) | 0;
+      for (let y = gy[x] | 0; y < nh; y++) this.mask[y * nw + x] = 1;
+    }
+    this.skyV = -1; this.dirty0 = 0; this.dirty1 = VW - 1; this.version++;
+    { const sk = this.getSky(true); for (const [x0, x1] of [[0, addL], [addL + ow, nw]]) for (let x = x0; x < x1; x++) this.sky0[x] = sk[x]; }   // grass colouring needs the original height of every column
+    this.decorate(0, addL); this.decorate(addL + ow, nw);
+    this.dirty0 = 0; this.dirty1 = VW - 1; this.version++; this.refresh();
   },
   generate(type, theme, spawns) {
     this.theme = theme;
@@ -57,7 +97,7 @@ const T = {
       const a = [rnd(36, 66), rnd(18, 34), rnd(7, 14)], f = [rnd(.0035, .0065), rnd(.01, .016), rnd(.026, .04)], p = [rnd(TAU), rnd(TAU), rnd(TAU)];
       for (let x = 0; x < VW; x++) gy[x] = base + a.reduce((s, A, i) => s + Math.sin(x * f[i] + p[i]) * A, 0);
     } else if (type === 'peaks') {
-      const N = 1024, pts = new Float32Array(N + 1); pts[0] = rnd(330, 420); pts[N] = rnd(330, 420);
+      const N = VW > 1700 ? 2048 : 1024, pts = new Float32Array(N + 1); pts[0] = rnd(330, 420); pts[N] = rnd(330, 420);
       let amp = 230;
       for (let step = N; step > 1; step >>= 1) {
         const h = step >> 1;
@@ -90,7 +130,7 @@ const T = {
         gy[x] = lerp(gy[x], avg, w);
       }
     }
-    for (let x = 0; x < VW; x++) { gy[x] = clamp(gy[x] - GROUND_RAISE, 170 - GROUND_RAISE, 585 - GROUND_RAISE); this.colN[x] = Math.random(); }
+    for (let x = 0; x < VW; x++) { gy[x] = clamp(gy[x] - GROUND_RAISE, 170 - GROUND_RAISE, 585 - GROUND_RAISE) + (VH - 720); this.colN[x] = Math.random(); }   // maps are designed for 720 rows; a taller window just adds sky above
     this.mask.fill(0); this.mk.fill(0); this.ft.fill(0); this.bz.fill(0); this.chunks.length = 0; this.need = false; this.sbOn = false;
     for (let x = 0; x < VW; x++) { const y0 = gy[x] | 0; for (let y = y0; y < VH; y++) this.mask[y * VW + x] = 1; }
     this.dirty0 = 0; this.dirty1 = VW - 1; this.version++;
@@ -185,7 +225,7 @@ const T = {
     const M = SMARK[st]; if (!M || r < 1.5) return;
     const band = r * .5 + 5, R = r + band, x0 = Math.max(0, (cx - R) | 0), x1 = Math.min(VW - 2, Math.ceil(cx + R)), y0 = Math.max(0, (cy - R) | 0), y1 = Math.min(VH - 1, Math.ceil(cy + R));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const d = hyp(x - cx, y - cy); if (d < r - 1 || d > R) continue;
+      const dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy); if (d < r - 1 || d > R) continue;   // sqrt is ~4x faster than Math.hypot
       const i = y * VW + x; if (!this.mask[i]) continue;
       const v = Math.min(31, ((1 - (d - r) / band) * (.55 + .9 * this.noise[i] / 255) * M[1] * 31) | 0); if (v < 2) continue;
       if (v * 1.4 >= (this.mk[i] >> 3)) this.mk[i] = M[0] | (v << 3);
@@ -280,16 +320,23 @@ const T = {
       this.mark(c.x0 - 2, c.x1 + 2, c.y0 + c.oy - 2, c.y1 + c.oy + 2);
     }
   },
-  refreshCol(x) {
-    const th = this.theme, m = this.mask, d32 = this.d32, nz = this.noise, lr = this.lr, lg = this.lg, lb = this.lb;
-    const topT = 4 + this.colN[x] * 4;
-    let d = 0, prev = 0;
+  /** Colour the terrain pixels of columns x0..x1 into d32. Walks row by row (memory-contiguous) and keeps the per-column
+      depth state in small arrays; every pixel gets exactly the same arithmetic as the old column-by-column version. */
+  refreshRect(x0, x1) {
+    const th = this.theme, m = this.mask, d32 = this.d32, nz = this.noise, lr = this.lr, lg = this.lg, lb = this.lb, sky0 = this.sky0, colN = this.colN;
+    const w = x1 - x0 + 1; if (w <= 0) return;
+    if (!this.rcD || this.rcD.length < VW) { this.rcD = new Int32Array(VW); this.rcP = new Uint8Array(VW); this.rcT = new Float64Array(VW); this.rcA = new Float64Array(VW); this.rcB = new Float64Array(VW); }
+    const dA = this.rcD, pA = this.rcP, tA = this.rcT, sinA = this.rcA, sinB = this.rcB;
+    for (let x = x0; x <= x1; x++) { dA[x] = 0; pA[x] = 0; tA[x] = 4 + colN[x] * 4; sinA[x] = Math.sin(x * .011) * 3; sinB[x] = Math.sin(x * .03) * 2; }
     for (let y = 0; y < VH; y++) {
-      const i = y * VW + x;
-      if (m[i]) {
+      const row = y * VW;
+      for (let x = x0; x <= x1; x++) {
+        const i = row + x;
+        if (m[i]) {
+          let d = dA[x], prev = pA[x]; const topT = tA[x];
         d = prev ? d + 1 : 0; prev = 1;
         const n = nz[i] / 255; let r, g, b;
-        const e = Math.abs(y - d - this.sky0[x]) <= 1 ? d : d + 12;   // grass colouring only where the ground is still at its original height
+        const e = Math.abs(y - d - sky0[x]) <= 1 ? d : d + 12;   // grass colouring only where the ground is still at its original height
         if (e < 2) { r = th.hi[0]; g = th.hi[1]; b = th.hi[2]; }
         else if (e < topT) { const k = (n - .5) * 16; r = th.top[0] + k; g = th.top[1] + k; b = th.top[2] + k; }
         else if (e >= topT + 4) {              // deep dirt: gradient lookup, no per-pixel lerps
@@ -308,7 +355,7 @@ const T = {
         }
         if (d === 0) { r *= .72; g *= .72; b *= .72; }
         else if (x > 0 && x < VW - 1 && (!m[i - 1] || !m[i + 1] || (y < VH - 1 && !m[i + VW]))) { r *= .82; g *= .82; b *= .82; }
-        else if (d > 8) { const sb = Math.sin(y * .1 + Math.sin(x * .011) * 3) * 6; r += sb; g += sb; b += sb; }
+        else if (d > 8) { const sb = Math.sin(y * .1 + sinA[x]) * 6; r += sb; g += sb; b += sb; }
         const f = this.ft[i];
         if (f) {
           const F = f === 3 ? (th.ore || FEAT[3]) : FEAT[f]; let k = (n - .5) * (f === 5 ? 12 : 22);
@@ -324,7 +371,7 @@ const T = {
         }
         if (y >= BED_Y) {                      // bedrock: dark stone tinted by the map's deep-dirt colour, always drawn the same
           const bk = y - BED_Y, br = ((y / 9) | 0) & 1, mortar = ((x + br * 17) % 34) === 0 || bk % 9 === 8;
-          const sb = Math.sin(y * .5 + Math.sin(x * .03) * 2) * 4, k = (n - .5) * 24 + sb - (mortar ? 14 : 0);
+          const sb = Math.sin(y * .5 + sinB[x]) * 4, k = (n - .5) * 24 + sb - (mortar ? 14 : 0);
           r = th.d2[0] * .35 + 40 + k; g = th.d2[1] * .35 + 40 + k; b = th.d2[2] * .35 + 46 + k;
           if (n > .97) { r += 26; g += 26; b += 26; } else if (n < .03) { r -= 18; g -= 18; b -= 18; }
           if (bk === 0) { r += 34; g += 34; b += 34; } else if (bk === 1) { r += 14; g += 14; b += 14; }
@@ -336,17 +383,21 @@ const T = {
           if (d < 2) { r += 40; g += 40; b += 40; }
         }
         d32[i] = 0xff000000 | ((b < 0 ? 0 : b > 255 ? 255 : b) << 16) | ((g < 0 ? 0 : g > 255 ? 255 : g) << 8) | (r < 0 ? 0 : r > 255 ? 255 : r);
-      } else { d32[i] = 0; prev = 0; }
+          dA[x] = d; pA[x] = 1;
+        } else { d32[i] = 0; pA[x] = 0; }
+      }
     }
   },
+  refreshCol(x) { this.refreshRect(x, x); },
   getSky(force) {   // first solid pixel of every column (cached per terrain version)
     if (!force && this.skyV === this.version) return this.sky;
     const m = this.mask, s = this.sky;
     for (let x = 0; x < VW; x++) { let y = 0; while (y < VH && !m[y * VW + x]) y++; s[x] = y; }
     this.skyV = this.version; return s;
   },
-  decorate() {      // bury rocks, ore, bones and roots in the ground
-    const th = this.theme, m = this.mask, ft = this.ft; th.ore = ORE[Math.max(0, THEMES.indexOf(th))]; const sky = this.getSky(true);
+  decorate(x0 = 0, x1 = VW) {      // bury rocks, ore, bones and roots in the ground (optionally only in columns x0..x1: used when the map grows sideways)
+    const f = (x1 - x0) / 1280, th = this.theme, m = this.mask, ft = this.ft; th.ore = ORE[Math.max(0, THEMES.indexOf(th))]; const sky = this.getSky(true);
+    if (x1 - x0 < 60) { this.version++; return; }
     const blob = (cx, cy, rx, ry, a, t) => {
       const R = Math.max(rx, ry) + 1, ca = Math.cos(a), sa = Math.sin(a);
       for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
@@ -355,25 +406,25 @@ const T = {
         if (u * u + v * v <= 1) ft[y * VW + x] = t;
       }
     };
-    for (let n = 0; n < 150; n++) { const x = rint(8, VW - 8), y = sky[x] + rint(16, 300); if (y > VH - 14) continue; const big = Math.random() < .18; blob(x, y, big ? rnd(7, 13) : rnd(2.5, 6), big ? rnd(5, 9) : rnd(2, 4.5), rnd(TAU), Math.random() < .35 ? 2 : 1); }
-    for (let n = 0; n < 26; n++) { const x = rint(20, VW - 20), y = sky[x] + rint(40, 330); if (y > VH - 16) continue; for (let k = 0, c = rint(2, 5); k < c; k++) blob(x + rnd(-9, 9), y + rnd(-7, 7), rnd(1.5, 3.2), rnd(2, 4.5), rnd(TAU), 3); }
-    for (let n = 0; n < 7; n++) {
-      const x = rint(30, VW - 30), y = sky[x] + rint(30, 240); if (y > VH - 18) continue;
+    for (let n = 0, N = Math.round(150 * f); n < N; n++) { const x = rint(x0 + 8, x1 - 8), y = sky[x] + rint(16, 300); if (y > VH - 14) continue; const big = Math.random() < .18; blob(x, y, big ? rnd(7, 13) : rnd(2.5, 6), big ? rnd(5, 9) : rnd(2, 4.5), rnd(TAU), Math.random() < .35 ? 2 : 1); }
+    for (let n = 0, N = Math.round(26 * f); n < N; n++) { const x = rint(x0 + 20, x1 - 20), y = sky[x] + rint(40, 330); if (y > VH - 16) continue; for (let k = 0, c = rint(2, 5); k < c; k++) blob(x + rnd(-9, 9), y + rnd(-7, 7), rnd(1.5, 3.2), rnd(2, 4.5), rnd(TAU), 3); }
+    for (let n = 0, N = Math.round(7 * f); n < N; n++) {
+      const x = rint(x0 + 30, x1 - 30), y = sky[x] + rint(30, 240); if (y > VH - 18) continue;
       const a = rnd(-.5, .5) + (Math.random() < .5 ? 0 : Math.PI / 2), ca = Math.cos(a), sa = Math.sin(a);
       for (let k = -4; k <= 4; k++) blob(x + ca * k * 2.6, y + sa * k * 2.6, 2.2, 1.5, a, 4);
       blob(x + ca * 11, y + sa * 11, 3.2, 3, 0, 4); blob(x - ca * 11, y - sa * 11, 3, 2.2, 0, 4);
     }
-    for (let n = 0; n < 34; n++) {
-      let x = rint(10, VW - 10), y = sky[x] + 3, a = Math.PI / 2 + rnd(-.5, .5); const len = rint(14, 54);
+    for (let n = 0, N = Math.round(34 * f); n < N; n++) {
+      let x = rint(x0 + 10, x1 - 10), y = sky[x] + 3, a = Math.PI / 2 + rnd(-.5, .5); const len = rint(14, 54);
       for (let s = 0; s < len; s++) { a = clamp(a + rnd(-.22, .22), .5, 2.6); x += Math.cos(a) * 1.1; y += Math.sin(a) * 1.1; const i = (y | 0) * VW + (x | 0); if (y >= VH - 2 || x < 1 || x >= VW - 2 || !m[i]) break; ft[i] = 5; if (s < len * .6) ft[i + 1] = 5; }
     }
-    this.dirty0 = 0; this.dirty1 = VW - 1; this.sky0.set(sky); this.version++; this.refresh();
+    this.dirty0 = 0; this.dirty1 = VW - 1; for (let x = x0; x < x1; x++) this.sky0[x] = sky[x]; this.version++; this.refresh();
   },
   refresh() {
     if (this.dirty1 < this.dirty0) return;
     const x0 = Math.max(0, this.dirty0 - 1), x1 = Math.min(VW - 1, this.dirty1 + 1), th = this.theme;
     if (this.lutFor !== th) { this.lutFor = th; for (let d = 0; d < 256; d++) { const t = Math.min(1, d / 230); this.lr[d] = lerp(th.d1[0], th.d2[0], t); this.lg[d] = lerp(th.d1[1], th.d2[1], t); this.lb[d] = lerp(th.d1[2], th.d2[2], t); } }
-    for (let x = x0; x <= x1; x++) this.refreshCol(x);
+    this.refreshRect(x0, x1);
     const w = x1 - x0 + 1;
     this.scx.putImageData(this.img, 0, 0, x0, 0, w, VH);
     this.cx.clearRect(x0, 0, w, VH); this.cx.drawImage(this.sc, x0, 0, w, VH, x0, 0, w, VH);

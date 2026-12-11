@@ -7,14 +7,17 @@ const World = {
 
   /* ------------------------------------------------------------ setup */
   reset(opts) {
-    const s1 = rint(130, 230), s2 = VW - rint(130, 230);
+    applyWorldSize();   // pick up the current window size (VW x VH) and rebuild the terrain buffers if it changed
+    this.mx = VW / 2; this.my = VH / 2;
+    const ox = Math.max(0, (VW - 1280) / 2);   // tanks keep the original 1280-wide spacing, centred; the extra map on both sides is scenery they may drive into
+    const s1 = Math.round(ox + rint(130, 230)), s2 = Math.round(VW - ox - rint(130, 230));
     this.theme = opts.theme || pick(THEMES);
     this.terrainType = T.generate(opts.terrain || 'random', this.theme, [s1, s2]);
     T.decorate(); this.makeProps(s1, s2);
     this.tanks = [this.mkTank(0, s1, opts.p0), this.mkTank(1, s2, opts.p1)];
     this.projs.length = 0; this.blobs.length = 0; this.effects.length = 0; this.timers.length = 0; this.zones = [];
     this.lastLand = [null, null]; this.time = 0; this.acc = 0; this.cam = null; this.mz = 1; this.panFree = false;
-    FX.reset();
+    FX.reset(); this.bgInfo = null;
     this.renderBackground();
     this.initAmbient();
     this.setWind(opts.windMode || 'breezy', true);
@@ -40,45 +43,48 @@ const World = {
 
   /* ------------------------------------------------------- background */
   renderBackground() {
-    const th = this.theme, c = document.createElement('canvas'), sc = Math.min(2, Math.max(1, (typeof Stage !== 'undefined' && Stage.k) || 1));
+    const th = this.theme, c = document.createElement('canvas'), sc = Math.min(2, 3200 / VW, Math.max(1, (typeof Stage !== 'undefined' && Stage.k) || 1)), oy = VH - 720;   // oy: extra sky above the 720-row playfield
     c.width = Math.round(VW * sc); c.height = Math.round(VH * sc);
     const g = c.getContext('2d'); g.scale(c.width / VW, c.height / VH);
+    // the random parts (stars, sun, mountain shapes) are remembered so a map that grows keeps the same sky
+    const B = this.bgInfo || (this.bgInfo = { stars: null, sx: th.sun.x * VW, sy: oy + th.sun.y * 576, mt: [0, 1].map(() => { const ph = rnd(TAU); return { ph, ph2: ph * 2 }; }) });
+    if (th.stars && !B.stars) B.stars = Array.from({ length: Math.round(160 * VW * VH / 921600) }, () => ({ x: rnd(VW), y: rnd(VH * .55), a: rnd(.2, .9), s: rnd(.5, 1.7) }));
     const sg = g.createLinearGradient(0, 0, 0, VH * .85);
     th.sky.forEach(s => sg.addColorStop(s[0], s[1]));
     g.fillStyle = sg; g.fillRect(0, 0, VW, VH);
-    if (th.stars) { for (let i = 0; i < 160; i++) { g.globalAlpha = rnd(.2, .9); g.fillStyle = '#fff'; const s = rnd(.5, 1.7); g.fillRect(rnd(VW), rnd(VH * .55), s, s); } g.globalAlpha = 1; }
-    const sx = th.sun.x * VW, sy = th.sun.y * VH * .8;
+    if (th.stars) { g.fillStyle = '#fff'; for (const st of B.stars) { g.globalAlpha = st.a; g.fillRect(st.x, st.y, st.s, st.s); } g.globalAlpha = 1; }
+    const sx = B.sx, sy = B.sy;
     const sgl = g.createRadialGradient(sx, sy, 0, sx, sy, th.sun.r * 4.4);
     sgl.addColorStop(0, th.sun.c + 'cc'); sgl.addColorStop(.25, th.sun.c + '55'); sgl.addColorStop(1, th.sun.c + '00');
     g.fillStyle = sgl; g.fillRect(0, 0, VW, VH);
     g.fillStyle = th.sun.c; g.beginPath(); g.arc(sx, sy, th.sun.r * .55, 0, TAU); g.fill();
     // far mountains
     for (let L = 0; L < 2; L++) {
-      const ph = rnd(TAU), base = VH * (L ? .66 : .56), amp = L ? 70 : 110;
+      const { ph, ph2 } = B.mt[L], base = oy + 720 * (L ? .66 : .56), amp = L ? 70 : 110;
       g.fillStyle = th.mtn[L]; g.beginPath(); g.moveTo(0, VH);
-      for (let x = 0; x <= VW; x += 8) g.lineTo(x, base - Math.abs(Math.sin(x * .006 + ph)) * amp - Math.sin(x * .021 + ph * 2) * 18 * (L + 1));
+      for (let x = 0; x <= VW; x += 8) g.lineTo(x, base - Math.abs(Math.sin(x * .006 + ph)) * amp - Math.sin(x * .021 + ph2) * 18 * (L + 1));
       g.lineTo(VW, VH); g.closePath(); g.fill();
     }
-    const hz = g.createLinearGradient(0, VH * .55, 0, VH * .8); hz.addColorStop(0, 'rgba(255,255,255,0)'); hz.addColorStop(1, 'rgba(255,255,255,.12)');
-    g.fillStyle = hz; g.fillRect(0, VH * .55, VW, VH * .3);
+    const hz = g.createLinearGradient(0, oy + 396, 0, oy + 576); hz.addColorStop(0, 'rgba(255,255,255,0)'); hz.addColorStop(1, 'rgba(255,255,255,.12)');
+    g.fillStyle = hz; g.fillRect(0, oy + 396, VW, 180);
     this.bg = c;
     // cloud sprite
     const cc = document.createElement('canvas'); cc.width = 480; cc.height = 160; const k = cc.getContext('2d'); k.scale(2, 2);
     k.fillStyle = '#fff';
     for (let i = 0; i < 9; i++) { k.globalAlpha = .22; k.beginPath(); k.ellipse(40 + i * 20 + rnd(-6, 6), 46 + rnd(-10, 6), rnd(24, 44), rnd(12, 24), 0, 0, TAU); k.fill(); }
     this.cloud = cc;
-    this.clouds = Array.from({ length: 5 }, () => ({ x: rnd(-200, VW), y: rnd(30, 250), s: rnd(.8, 1.7), v: rnd(4, 14) }));
+    this.clouds = Array.from({ length: Math.round(5 * VW / 1280) }, () => ({ x: rnd(-200, VW), y: rnd(30, 250 + (VH - 720)), s: rnd(.8, 1.7), v: rnd(4, 14) }));
   },
   initAmbient() {
-    const n = this.theme.amb === 'snow' ? 90 : 46;
+    const n = Math.round((this.theme.amb === 'snow' ? 90 : 46) * VW / 1280);
     this.amb = Array.from({ length: n }, () => ({ x: rnd(VW), y: rnd(VH * .8), ph: rnd(TAU), s: rnd(.6, 1.6) }));
-    this.wl = Array.from({ length: 18 }, () => ({ x: rnd(VW), y: rnd(30, VH * .78), l: rnd(.6, 1.4) }));   // wind streaks
+    this.wl = Array.from({ length: Math.round(18 * VW / 1280) }, () => ({ x: rnd(VW), y: rnd(30, VH * .78), l: rnd(.6, 1.4) }));   // wind streaks
   },
-  makeProps(s1, s2) {
-    this.ti = Math.max(0, THEMES.indexOf(this.theme)); this.props = [];
-    const sky = T.getSky(), W = PW[this.ti], tot = W.reduce((a, b) => a + b[1], 0);
-    for (let x = rint(6, 20); ;) {
-      x += rint(7, 26); if (x > VW - 10) break;
+  makeProps(s1, s2, x0 = 0, x1 = VW) {   // scenery for columns x0..x1 (the whole map, or just the new sides after the map grew)
+    this.ti = Math.max(0, THEMES.indexOf(this.theme)); if (x0 === 0 && x1 === VW) this.props = [];
+    const sky = T.getSky(true), W = PW[this.ti], tot = W.reduce((a, b) => a + b[1], 0);
+    for (let x = x0 + rint(6, 20); ;) {
+      x += rint(7, 26); if (x > x1 - 10) break;
       const y = sky[x]; if (y >= VH - 4) continue;
       let r = Math.random() * tot, k = W[0][0]; for (const [n, w] of W) { if ((r -= w) <= 0) { k = n; break; } }
       const small = k === 'tuft' || k === 'flower';
@@ -147,14 +153,14 @@ const World = {
   zoomReset() { this.mz = 1; this.panFree = false; },
   zoomAt(f, sx, sy) {   // wheel zoom: keep the world point under the cursor fixed
     if (G.st === 'title') return;
-    const v = this.view, ax = v ? v.ax : VW / 2, ay = v ? v.ay : (this.cam ? this.cam.ay : 332);
+    const v = this.view, ax = v ? v.ax : VW / 2, ay = v ? v.ay : (this.cam ? this.cam.ay : camAY());
     const wx = v ? v.cx + (sx - ax) / v.z : sx, wy = v ? v.cy + (sy - ay) / v.z : sy, nz = clamp(this.mz * f, 1, 3);
     if (nz < 1.02) { this.mz = 1; this.panFree = false; return; }
     this.mz = nz; this.mx = clamp(wx - (sx - ax) / nz, 0, VW); this.my = clamp(wy - (sy - ay) / nz, 0, VH); this.panFree = true;
   },
   panBy(dx, dy) { const v = this.view; if (this.mz < 1.02 || !v) return; if (!this.panFree) { this.mx = v.cx; this.my = v.cy; this.panFree = true; } this.mx = clamp(this.mx - dx / v.z, 0, VW); this.my = clamp(this.my - dy / v.z, 0, VH); },
   camUpdate(dt) {
-    const c = this.cam || (this.cam = { z: 1, x: VW / 2, y: VH / 2, tx: VW / 2, ty: VH / 2, hold: 0, ay: 332 });
+    const c = this.cam || (this.cam = { z: 1, x: VW / 2, y: VH / 2, tx: VW / 2, ty: VH / 2, hold: 0, ay: camAY() });
     const fz = (G.practice && G.rapid) ? 0 : ({ off: 0, wide: 1.25, close: 1.5 }[Cfg.follow] || 0), mz = G.st === 'title' ? 1 : this.mz;
     if (G.cur !== c.lastCur) { c.lastCur = G.cur; this.panFree = false; }
     const ps = (G.st === 'title' || !fz) ? [] : this.projs.filter(p => !p.dead && p.x > -100 && p.x < VW + 100);
@@ -166,7 +172,7 @@ const World = {
     } else if (c.hold > 0) { c.hold -= dt; tz = Math.max(mz, fz * .9); tx = c.tx; ty = c.ty; }   // linger on the impact
     c.z += (tz - c.z) * (1 - Math.exp(-dt * (ps.length ? 6 : 3)));
     const kp = 1 - Math.exp(-dt * 11); c.x += (tx - c.x) * kp; c.y += (ty - c.y) * kp;
-    c.ay += ((G.st === 'busy' && Cfg.hidePanel ? VH / 2 : 332) - c.ay) * (1 - Math.exp(-dt * 8));   // panel hidden → centre the view on the whole screen
+    c.ay += ((G.st === 'busy' && Cfg.hidePanel ? VH / 2 : camAY()) - c.ay) * (1 - Math.exp(-dt * 8));   // panel hidden → centre the view on the whole screen
   },
   updateAmbient(dt) {
     const k = this.theme.amb;
@@ -423,6 +429,39 @@ const World = {
     c.strokeStyle = 'rgba(120,80,20,.6)'; c.lineWidth = 1; for (let k = 0; k < 3; k++) { c.beginPath(); c.ellipse(0, -1, 10 + k * 8 + Math.sin(this.time * 2 + k) * 1.5, 2 + k * .8, 0, Math.PI, TAU); c.stroke(); }
     c.restore();
   },
+  /** Live window resize: enlarge the map to nw x nh (never smaller). Extra width is split over both sides, extra height is sky on top.
+      Needs a quiet moment (see canGrow); tanks, scenery and camera are moved so nothing visibly jumps. */
+  grow(nw, nh) {
+    nw = Math.max(nw, VW); nh = Math.max(nh, VH); if (nw === VW && nh === VH) return false;
+    const ow = VW, addL = (nw - ow) >> 1, addT = nh - VH;
+    T.grow(nw, nh, addL, addT);
+    const mv = o => { if (o) { o.x += addL; o.y += addT; } };
+    for (const t of this.tanks) { mv(t); mv(t.impact); }
+    for (const l of this.lastLand) mv(l);
+    for (const p of this.props) mv(p);
+    for (const a of [this.clouds, this.amb, this.wl]) for (const o of a || []) mv(o);
+    if (this.cam) { this.cam.x += addL; this.cam.y += addT; this.cam.tx += addL; this.cam.ty += addT; }
+    this.mx += addL; this.my += addT;
+    FX.reset();
+    if (this.bgInfo) {
+      const B = this.bgInfo; B.sx += addL; B.sy += addT;
+      for (const m of B.mt) { m.ph -= addL * .006; m.ph2 -= addL * .021; }
+      if (B.stars) {
+        for (const st of B.stars) { st.x += addL; st.y += addT; }
+        const want = Math.round(160 * VW * VH / 921600), inOld = (x, y) => x >= addL && x < addL + ow && y >= addT + 0 && y < addT + (nh - addT) * .55;
+        for (let tries = 0; B.stars.length < want && tries < want * 6; tries++) { const x = rnd(VW), y = rnd(VH * .55); if (!inOld(x, y)) B.stars.push({ x, y, a: rnd(.2, .9), s: rnd(.5, 1.7) }); }
+      }
+    }
+    this.renderBackground();
+    const sa = [this.tanks[0].x, this.tanks[1].x];
+    if (addL > 0) this.makeProps(sa[0], sa[1], 0, addL);
+    if (nw - ow - addL > 0) this.makeProps(sa[0], sa[1], addL + ow, nw);
+    this.clouds.push(...Array.from({ length: Math.round(5 * (nw - ow) / 1280) }, () => ({ x: rnd(-200, nw), y: rnd(30, 250 + (nh - 720)), s: rnd(.8, 1.7), v: rnd(4, 14) })));
+    this.initAmbient();
+    return true;
+  },
+  /** true when nothing is moving, so the map can be enlarged without breaking a shot in flight or a burning patch */
+  canGrow() { return this.isQuiet() && !this.zones.length && !this.effects.length && !this.hitstop; },
   isQuiet() {
     if (this.projs.length || this.blobs.length || this.timers.length || T.chunks.length || T.need) return false;
     for (const e of this.effects) if (!e.dead) return false;
@@ -595,7 +634,7 @@ const World = {
     const sh = FX.shake * (Cfg.shake / 100);
     c.save();
     const cm = this.cam, z = (cm ? cm.z : 1) * (1 + FX.zoom);
-    if (z > 1.001) { const ax = VW / 2, ay = cm ? cm.ay : 332, cx = cm ? clamp(cm.x, ax / z, VW - (VW - ax) / z) : ax, cy = cm ? clamp(cm.y, ay / z, VH - (VH - ay) / z) : ay; c.translate(ax, ay); c.scale(z, z); c.translate(-cx, -cy); this.view = { z, cx, cy, ax, ay }; } else this.view = null;   // anchor on the gap between the top bar and the bottom panel
+    if (z > 1.001) { const ax = VW / 2, ay = cm ? cm.ay : camAY(), cx = cm ? clamp(cm.x, ax / z, VW - (VW - ax) / z) : ax, cy = cm ? clamp(cm.y, ay / z, VH - (VH - ay) / z) : ay; c.translate(ax, ay); c.scale(z, z); c.translate(-cx, -cy); this.view = { z, cx, cy, ax, ay }; } else this.view = null;   // anchor on the gap between the top bar and the bottom panel
     if (sh > .1) c.translate(rnd(-sh, sh), rnd(-sh, sh));
     // sky and clouds are soft images: cheap filtering looks the same and is much faster while the camera zooms or shakes
     const q = c.imageSmoothingQuality; c.imageSmoothingQuality = 'low';

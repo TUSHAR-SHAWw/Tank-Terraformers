@@ -31,12 +31,17 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   Perf.sample(now - last);
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
-  tick(dt); render(); CG.sync(); if (G.st === 'title') drawTankPreview();
+  const prev = last, dt = Math.min(.05, (now - last) / 1000); last = now;
+  const t0 = performance.now();
+  tick(dt); const t1 = performance.now();
+  render(); const t2 = performance.now();
+  CG.sync(); if (G.st === 'title') drawTankPreview();
   if (!$('#hud').classList.contains('off')) updateHud();
+  PerfMon.frame(now, now - prev, t1 - t0, t2 - t1);   // F3 performance panel (ui/perf-monitor.js)
 }
 function tick(dt) {
   Music.setMode(G.st === 'aim' || G.st === 'busy' || G.st === 'ai' ? 'battle' : 'menu');
+  liveGrow();
   if (!G.paused) {
     if (G.st === 'title') demoUpdate(dt);
     World.update(dt);

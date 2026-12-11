@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/menus.css">
 <link rel="stylesheet" href="css/store.css">
 <link rel="stylesheet" href="css/tutorial.css">
+<link rel="stylesheet" href="css/perf-monitor.css">
 <link rel="stylesheet" href="css/tank-picker.css">
 </head>
 <body>
@@ -56,7 +57,7 @@
       </div>
     </div>
     <div class="tipbar" id="tipTitle" title="Click for another tip"></div>
-    <div class="hint">Desktop: keyboard + mouse &nbsp;·&nbsp; Touch: drag to aim, tap FIRE</div>
+    <div class="hint">Desktop: keyboard + mouse &nbsp;·&nbsp; Touch: drag to aim, pinch to zoom, tap FIRE</div>
     <div class="panel setup">
       <div class="field"><label id="lblName">YOUR NAME</label><input id="inName" maxlength="12" value="Player" autocomplete="off"></div>
       <div class="field"><div class="fhead"><label id="lblTank">YOUR TANK</label><button class="tp-more" id="btnMoreTanks">★ MORE IN THE SHOP</button></div>
@@ -136,7 +137,7 @@
       <div class="srow"><label>SCREEN SHAKE</label><div class="chips" id="chShake"></div></div>
       <div class="srow"><label>PANEL WHILE FIRING</label><div class="chips" id="chHide"></div></div>
       <div class="srow"><label>GRAPHICS</label><div class="chips" id="chQuality"></div><span class="hint2">Auto lowers detail if slow</span></div>
-      <div class="srow"><label>ZOOM</label><span class="hint2">Mouse wheel or + / − to zoom, right-drag to pan, Z to reset. The ⌂ button resets too.</span></div>
+      <div class="srow"><label>ZOOM</label><span class="hint2">Mouse wheel, pinch or + / − to zoom. When zoomed in, drag the view to pan (aim with the round handle). Z resets. The ⌂ button resets too.</span></div>
       <div class="btns2" style="margin-top:20px"><button class="big" id="btnSetBack" style="font-size:18px">DONE</button><button id="btnSetQuit">Quit to menu</button></div></div>
   </section>
 
@@ -172,6 +173,7 @@
 <script src="js/ui/tutorial.js"></script>
 <script src="js/ui/stage.js"></script>
 <script src="js/ui/performance.js"></script>
+<script src="js/ui/perf-monitor.js"></script>
 <script src="js/ui/title.js"></script>
 <script src="js/ui/draft.js"></script>
 <script src="js/game/match.js"></script>

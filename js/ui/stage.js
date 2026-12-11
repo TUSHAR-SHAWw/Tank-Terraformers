@@ -16,13 +16,33 @@ const saveCfg = () => { try { localStorage.setItem('craterduel.cfg', JSON.string
 const cv = $('#cv'), ctx = cv.getContext('2d'), stage = $('#stage');
 const Stage = { s: 1, k: 1, kx: 1, ky: 1, cap: 2 };   // cap = max canvas resolution (see ui/performance.js)
 const safeProbe = (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(d); return d; })();
-function fit() {
+/* ---- world size follows the window ----
+   1 game unit = 1 CSS pixel while the window is between 1280x720 and the maximum world; bigger windows show more map
+   (extra terrain generated on both sides, extra sky on top). Smaller windows shrink everything evenly so 1280x720 always fits.
+   The world is rebuilt at the start of every new map (World.reset); resizing mid-match only rescales the current map. */
+const camAY = () => VH - 388;   // zoom anchor: the gap between the top bar and the bottom panel (332 on the old 720-tall screen)
+const WORLD = { minW: 1280, minH: 720, maxW: 2520, maxH: 1080, maxAspect: 21 / 9 };
+function safeArea() {
   const cs = getComputedStyle(safeProbe), sl = parseFloat(cs.paddingLeft) || 0, sr = parseFloat(cs.paddingRight) || 0, st = parseFloat(cs.paddingTop) || 0, sb = parseFloat(cs.paddingBottom) || 0;
-  const aw = Math.max(200, innerWidth - sl - sr), ah = Math.max(120, innerHeight - st - sb);
+  return { sl, st, aw: Math.max(200, innerWidth - sl - sr), ah: Math.max(120, innerHeight - st - sb) };
+}
+function wantedWorld() {
+  const a = safeArea(), W = WORLD, fitMin = Math.min(a.aw / W.minW, a.ah / W.minH);
+  const s = fitMin < 1 ? fitMin : Math.max(1, a.aw / W.maxW, a.ah / W.maxH);   // <1: small window, shrink; >1: window larger than the biggest world, enlarge
+  const h = Math.min(W.maxH, a.ah / s), w = Math.min(W.maxW, a.aw / s, h * W.maxAspect);   // landscape only; anything wider than 21:9 gets side bars
+  return { w: Math.max(W.minW, Math.floor(w)), h: Math.max(W.minH, Math.floor(h)) };
+}
+/** Adopt the window's world size (call before building a map). */
+function applyWorldSize() {
+  Live.pending = false; const d = wantedWorld(); VW = d.w; VH = d.h; T.init(); fit();
+}
+function fit() {
+  const a = safeArea(), aw = a.aw, ah = a.ah;
   const s = Math.min(aw / VW, ah / VH); Stage.s = s;
-  stage.style.transform = `translate(${sl + (aw - VW * s) / 2}px,${st + (ah - VH * s) / 2}px) scale(${s})`;
+  stage.style.width = VW + 'px'; stage.style.height = VH + 'px';
+  stage.style.transform = `translate(${a.sl + (aw - VW * s) / 2}px,${a.st + (ah - VH * s) / 2}px) scale(${s})`;
   // Render the canvas at the screen's real pixel density so tanks, text and effects stay sharp
-  // (the stage is CSS-scaled, so a fixed 1280x720 bitmap would be stretched and look pixelated).
+  // (the stage is CSS-scaled when the window is small or huge, so a 1:1 bitmap would look pixelated).
   const k = Math.min(Stage.cap, Math.max(1, Math.min(s * Math.min(window.devicePixelRatio || 1, 3), 2560 / VW)));
   const w = Math.round(VW * k), h = Math.round(VH * k);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -32,7 +52,25 @@ function render() {
   ctx.setTransform(Stage.kx, 0, 0, Stage.ky, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   World.draw(ctx); drawEndFx(ctx);
 }
-addEventListener('resize', fit); fit();
+/* Live resize: a bigger window enlarges the map during a match (new terrain on both sides, sky on top; see World.grow).
+   It happens at a quiet moment (your turn, nothing flying or burning). A smaller window just rescales the current map; the map never shrinks mid-match. */
+const Live = { pending: false };
+let rsT = 0;
+addEventListener('resize', () => {
+  fit();
+  clearTimeout(rsT);
+  rsT = setTimeout(() => {
+    if (G.st === 'title') { if (VW !== wantedWorld().w || VH !== wantedWorld().h) demoWorld(); }   // title screen: just rebuild the demo battle
+    else Live.pending = true;
+  }, 250);
+});
+function liveGrow() {
+  if (!Live.pending || !(G.st === 'aim' || G.st === 'shop') || !World.canGrow()) return;
+  Live.pending = false;
+  const d = wantedWorld(); if (d.w <= VW + 8 && d.h <= VH + 8) return;
+  if (World.grow(Math.max(d.w, VW), Math.max(d.h, VH))) fit();
+}
+fit();
 function toStage(cx, cy) { const r = stage.getBoundingClientRect(); return { x: (cx - r.left) / Stage.s, y: (cy - r.top) / Stage.s }; }
 
 /* ------------------------------------------------------------- tooltip */

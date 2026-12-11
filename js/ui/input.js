@@ -68,20 +68,45 @@ function wireInput() {
   });
   addEventListener('keyup', e => { delete keys[e.key]; if (e.key.length === 1) { delete keys[e.key.toLowerCase()]; delete keys[e.key.toUpperCase()]; } keys._shift = e.shiftKey; });
   addEventListener('blur', () => { for (const k in keys) delete keys[k]; padDrive.dir = 0; });
-  // pointer aim
-  let drag = false;
-  const aimFrom = (cx, cy) => { G.me.manual = true; const p = toStage(cx, cy), t = G.me, px = t.x + Math.sin(t.tilt) * 19, py = t.y - Math.cos(t.tilt) * 19, dx = p.x - px, dy = py - p.y; t.angle = wrapAng(Math.atan2(dy, dx) / DEG); t.power = clamp(Math.hypot(dx, dy) / 2.3, 5, 100); };
-  cv.addEventListener('pointerdown', e => { SFX.init(); SFX.resume(); if (!G.human() || G.paused || e.button !== 0) return; drag = true; cv.setPointerCapture(e.pointerId); aimFrom(e.clientX, e.clientY); });
-  cv.addEventListener('pointermove', e => { if (drag && G.human()) aimFrom(e.clientX, e.clientY); });
-  const up = () => { drag = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  // manual camera: wheel zoom, right/middle-drag pan
+  // pointer aim + camera.  Not zoomed: drag anywhere to aim.  Zoomed in: drag the round aim handle to aim, drag empty space to pan the view.
+  //   Right/middle-drag also pans; mouse wheel zooms at the cursor; two fingers pinch-zoom (and pan).
   const live = () => ['aim', 'busy', 'ai', 'over'].includes(G.st) && !G.paused;
+  const zoomed = () => World.mz > 1.02;
+  const toWorld = (cx, cy) => { const p = toStage(cx, cy), v = World.view; return v ? { x: v.cx + (p.x - v.ax) / v.z, y: v.cy + (p.y - v.ay) / v.z } : p; };   // screen -> map, undoing the camera zoom/pan
+  const onHandle = (cx, cy) => { const t = G.me; if (!t || !G.human()) return false; const h = aimHandlePos(t), p = toWorld(cx, cy), z = World.view ? World.view.z : 1; return Math.hypot(p.x - h.x, p.y - h.y) * z <= 44; };
+  const aimFrom = (cx, cy) => { G.me.manual = true; const p = toWorld(cx, cy), t = G.me, px = t.x + Math.sin(t.tilt) * 19, py = t.y - Math.cos(t.tilt) * 19, dx = p.x - px, dy = py - p.y; t.angle = wrapAng(Math.atan2(dy, dx) / DEG); t.power = clamp(Math.hypot(dx, dy) / 2.3, 5, 100); };
+  let drag = null, pan = null, pinch = null; const pts = new Map(), ignore = new Set();   // drag/pan: {id, x, y}; pts: active pointers; ignore: fingers left over after a pinch
+  const endPointer = e => { pts.delete(e.pointerId); ignore.delete(e.pointerId); if (drag && drag.id === e.pointerId) drag = null; if (pan && pan.id === e.pointerId) pan = null; if (pts.size < 2) pinch = null; cv.style.cursor = ''; };
+  cv.addEventListener('pointerdown', e => {
+    SFX.init(); SFX.resume(); if (e.pointerType !== 'mouse') pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && live()) {                                       // second finger: switch from aim/pan to pinch
+      const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: World.mz, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      for (const id of pts.keys()) ignore.add(id); drag = pan = null; return;
+    }
+    if (ignore.has(e.pointerId) || !live()) return;
+    if (e.button === 1 || e.button === 2) { e.preventDefault(); pan = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); return; }
+    if (e.button !== 0) return;
+    if (zoomed() && !onHandle(e.clientX, e.clientY)) { pan = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; return; }
+    if (!G.human()) return;
+    drag = { id: e.pointerId }; cv.setPointerCapture(e.pointerId); aimFrom(e.clientX, e.clientY);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, m = toStage((a.x + b.x) / 2, (a.y + b.y) / 2);
+      const f = clamp(pinch.z0 * d / pinch.d, 1, 3) / World.mz;        // total finger spread since the pinch began, so tiny steps still add up
+      World.zoomAt(f, m.x, m.y);
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; World.panBy((mx - pinch.mx) / Stage.s, (my - pinch.my) / Stage.s); pinch.mx = mx; pinch.my = my;   // two-finger drag pans too
+      return;
+    }
+    if (ignore.has(e.pointerId)) return;
+    if (drag && drag.id === e.pointerId && G.human()) aimFrom(e.clientX, e.clientY);
+    else if (pan && pan.id === e.pointerId) { World.panBy((e.clientX - pan.x) / Stage.s, (e.clientY - pan.y) / Stage.s); pan.x = e.clientX; pan.y = e.clientY; }
+    else if (e.pointerType === 'mouse' && !drag && !pan) cv.style.cursor = zoomed() && live() && !onHandle(e.clientX, e.clientY) ? 'grab' : '';
+  });
+  cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
   cv.addEventListener('wheel', e => { if (!live()) return; e.preventDefault(); const p = toStage(e.clientX, e.clientY); World.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
-  let pan = null;
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  cv.addEventListener('pointerdown', e => { if ((e.button === 1 || e.button === 2) && live()) { e.preventDefault(); pan = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); } });
-  cv.addEventListener('pointermove', e => { if (pan) { World.panBy((e.clientX - pan.x) / Stage.s, (e.clientY - pan.y) / Stage.s); pan.x = e.clientX; pan.y = e.clientY; } });
-  cv.addEventListener('pointerup', () => { pan = null; }); cv.addEventListener('pointercancel', () => { pan = null; });
   // menus
   $('#btnPlay').onclick = playClick;
   $('#btnShop').onclick = () => Store.open('weapons'); $$('#storeTabs .chip').forEach(b => b.onclick = () => Store.setTab(b.dataset.tab)); $('#btnMoreTanks').onclick = () => Store.open('paint'); $('#btnStoreBack').onclick = closeStore; $('#btnRestock').onclick = () => Store.refresh();
