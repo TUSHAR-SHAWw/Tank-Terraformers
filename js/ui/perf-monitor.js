@@ -1,6 +1,9 @@
 'use strict';
 // performance monitor panel (F3): FPS, frame-time graph, lag spikes, quality/resolution/memory, game load
+/* SHIPPING BUILD: the panel is OFF. It does nothing (no key handler, no per-frame work) unless the game is opened with ?perfmon=1 in the address, for example
+   index.html?perfmon=1 while developing. Players on CrazyGames can never turn it on. */
 const PerfMon = {
+  enabled: /[?&]perfmon=1(&|$)/.test(location.search),
   N: 300,                       // frames kept for the graph and the 1% low
   ft: new Float32Array(300),    // frame time history (ms), ring buffer
   up: new Float32Array(300),    // update (tick) time per frame
@@ -14,6 +17,7 @@ const PerfMon = {
 
   /* ---- called by the main loop once per frame (cheap: only writes into ring buffers) ---- */
   frame(now, ms, upMs, rnMs) {
+    if (!this.enabled) return;
     if (this.gap || ms > 5000) { this.gap = false; return; }   // tab was hidden: not a real hitch
     const i = this.head; this.head = (i + 1) % this.N; if (this.count < this.N) this.count++;
     this.ft[i] = ms; this.up[i] = upMs; this.rn[i] = rnMs; this.frames++;
@@ -83,6 +87,7 @@ const PerfMon = {
     this.pos = { x, y }; r.style.left = x + 'px'; r.style.top = y + 'px';
   },
   toggle(force) {
+    if (!this.enabled) return;
     this.build();
     this.open = force === undefined ? !this.open : !!force;
     this.el.root.classList.toggle('off', !this.open);
@@ -173,10 +178,12 @@ const PerfMon = {
     }).join('') : '<div class="pmNone">none yet</div>';
   }
 };
-addEventListener('keydown', e => {
-  if (e.key !== 'F3') return;
-  e.preventDefault(); e.stopPropagation();          // F3 is "find" in browsers
-  if (!e.repeat) PerfMon.toggle();
-}, true);
-document.addEventListener('visibilitychange', () => { PerfMon.gap = true; });   // the first frame after a hidden tab is not a real lag spike
-addEventListener('resize', () => { if (PerfMon.open && PerfMon.pos) { PerfMon.place(PerfMon.pos.x, PerfMon.pos.y); PerfMon.sizeGraph(); } });
+if (PerfMon.enabled) {
+  addEventListener('keydown', e => {
+    if (e.key !== 'F3') return;
+    e.preventDefault(); e.stopPropagation();          // F3 is "find" in browsers
+    if (!e.repeat) PerfMon.toggle();
+  }, true);
+  document.addEventListener('visibilitychange', () => { PerfMon.gap = true; });   // the first frame after a hidden tab is not a real lag spike
+  addEventListener('resize', () => { if (PerfMon.open && PerfMon.pos) { PerfMon.place(PerfMon.pos.x, PerfMon.pos.y); PerfMon.sizeGraph(); } });
+}

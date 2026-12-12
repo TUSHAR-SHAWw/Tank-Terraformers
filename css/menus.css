@@ -46,5 +46,32 @@ table.st td:nth-child(2){color:var(--mut);text-align:center}
 @keyframes starIn{0%{transform:scale(0) rotate(-120deg);opacity:0}100%{transform:none;opacity:1}}
 .help{text-align:left;font-size:16px;line-height:1.5;color:#d6dcff;columns:2;column-gap:30px}
 .help h3{margin:0 0 4px;font-size:14px;letter-spacing:.14em;color:var(--acc)}
-.help p{margin:0 0 12px;break-inside:avoid}
+.help p,.help .hp{margin:0 0 12px;break-inside:avoid}
 kbd{background:rgba(255,255,255,.14);border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:14px}
+
+/* How-to-play card: it used to be taller than the 720px design height and got cut off. Wider card + slightly tighter text so it always fits. */
+#help .card{width:1060px!important;max-width:calc(var(--fw)*1px - 40px);padding:22px 40px 24px}
+#help .card h2{margin-bottom:10px}
+#help .help{font-size:15px;line-height:1.42;column-gap:36px}
+#help .help h3{font-size:13.5px}
+#help .help .hp{margin-bottom:9px}
+
+/* rewarded-ad buttons (only shown on CrazyGames when ads are available) */
+.adbtn{font-weight:800;letter-spacing:.04em;background:linear-gradient(180deg,rgba(60,200,140,.30),rgba(30,120,90,.34));border-color:rgba(122,255,176,.55)}
+.adbtn:hover{background:linear-gradient(180deg,rgba(80,230,160,.42),rgba(40,150,110,.46));border-color:rgba(160,255,200,.85)}
+#btnDouble{margin:10px auto 0;display:block;font-size:16px;padding:9px 22px}
+#adNote{margin-top:6px;font-size:14px;color:var(--mut);min-height:18px}
+
+/* ad in progress: blocks every click underneath until the ad finishes or fails */
+#adwait{position:absolute;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(4,4,16,.6);color:#fff;font-weight:800;font-size:22px;letter-spacing:.04em;cursor:wait}
+#adwait.show{display:flex}
+#adwait .spin{width:46px;height:46px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:#7ad8ff;animation:adspin .9s linear infinite}
+@keyframes adspin{to{transform:rotate(360deg)}}
+.adbtn:disabled{opacity:.6;cursor:default}
+
+/* PLAY + QUICK PLAY share one row (QUICK PLAY only vs the bot) */
+.menu .playrow{display:flex;gap:10px}
+.menu .playrow .big{width:auto;flex:1.25;min-width:0;white-space:nowrap}
+.menu .playrow .big.quick{flex:1;font-size:18px;padding:15px 10px;gap:8px;animation:none;background:linear-gradient(180deg,#8fe0ff,#3a9be0);color:#001a2e;box-shadow:0 6px 24px rgba(60,160,255,.4)}
+.menu .playrow .big.quick:hover{background:linear-gradient(180deg,#b0ecff,#5ab4f0)}
+.menu .playrow .big.quick .ic{font-size:17px}

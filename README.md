@@ -7,11 +7,39 @@ For CrazyGames, upload the whole folder with `index.html` at the top level.
 ## For AI helpers
 Open only the files needed for the task. Edit in place; do not rewrite whole files.
 
+## Responsive UI
+Menus and HUD are designed on 1280x720 and scale up evenly on bigger windows. `fit()` in ui/stage.js sets `--u` (scale), `--fw` (menu frame width) and `--gx` (HUD side margin) on `#stage`; css/base.css (`.frame`, modal cards) and the end of css/hud.css use them. Title, draft and shop contents live inside a `<div class="frame">`. Font: Barlow (SIL OFL) in fonts/.
+
+## CrazyGames (js/boot.js, object `CG`)
+Active only on CrazyGames (or locally with `?useLocalSdk=true`); everywhere else the game plays and saves as before.
+- Save: on CrazyGames the SDK data module is the only store (guests and logged-in players; keys `craterduel.save` and `craterduel.cfg`, writes batched). The old browser-local save is handled once at start (`CG.startSave`):
+  - login/guest save empty + local save exists: the local save is copied into the data module, then deleted;
+  - login/guest save has data: it wins and any local save is deleted (so it can never reach another account later);
+  - data module unavailable (for example the Progress Save toggle is off): the game keeps using the browser save and deletes nothing.
+  While the game is open, a login or logout (`addAuthListener`) drops pending writes and reloads the game's data from the store, so an old session can never overwrite an account. Anywhere else (no SDK) the game saves to localStorage as before.
+  Remember to switch on the Progress Save toggle in the submission form.
+- Small windows: below 80% of the 1280x720 design (for example the 907x510 and 821x462 sizes CrazyGames tests) the HUD gets a size boost (`--hu`) and the title, draft and shop switch to the compact layout in `css/phone.css`, for any input device (it used to be touch screens only). Labels drawn inside the world (distance markers, "last shot") grow too. Smallest text then shows at about 10 px or more.
+- Pause: P is the main key (shown in the tooltip, the pause screen and How to play); Esc still works but also leaves browser fullscreen. Hiding the tab pauses the game without sending `gameplayStop` (the platform handles focus); once the player is back and the pause menu is showing it counts as paused.
+- Player name: a logged-in player whose name is still the default gets their CrazyGames username (the .XXXX tag removed, 12 letters at most). A name the player typed is never replaced. The profile picture is not used.
+- Sitelock: a block at the very top of `index.html` (`Sitelock`) lets the game run only on CrazyGames' domains (the list from their Sitelock docs, subdomains included, so the portal, `game-files.`, the country sites and the iOS/Android app origins), on `localhost` / `127.0.0.1` for testing, and on the sites in its `EXTRA` list. Anywhere else the page is replaced by "This game can only be played on CrazyGames." with a link. `launch()` in `js/boot.js` checks it again, so deleting the block alone does not make a copy work. Opening `index.html` by double-click (`file://`) is blocked; use a local server.
+  **Before submitting, fill the placeholders** at the top of the block: the two `EXTRA` entries (`your-website.example`, `your-game.itch.zone`: replace or delete them) and `GAME_URL` (the link in the message: put the game's CrazyGames page there once it is live). Test it once in the Developer Portal preview and in the CrazyGames app.
+- Loading screen: a full-screen progress bar with a percentage (nothing else) covers the game until everything is ready. It is plain HTML/CSS/JS at the top of `index.html` (`Loading`), so it shows before anything else. Real steps drive it: the 37 game scripts (3% to 55%), the six Barlow font files (to 75%), CrazyGames SDK + save (to 90%, the bar creeps slowly while it waits), the game's `boot()` (97%) and the first drawn frame (100%, then a short fade). Keyboard input is ignored while it is up, and a 30-second safety net removes it if something goes wrong. `loadingStart` / `loadingStop` are sent to the SDK around it. If you add a script to `index.html`, add `onload="Loading.s()"` to it and raise `n` in the loader.
+- No touch detection anywhere: layout depends on window size only.
+- Safe area: the layout is fitted inside the insets CrazyGames publishes in `--safe-area-inset-top/right/bottom/left` (inside the app's iframe `env()` is always 0 on Android). `css/base.css` falls back to `env()` elsewhere; `safeCheck()` in `ui/stage.js` re-fits after resizes and once a second when the values change.
+- Midgame ad: only on Rematch (a natural break between battles), via `CG.midgame(next)`. Shop and Main menu are navigation buttons and never show an ad.
+- Rewarded ads: "double your coins" on the results screen and "Free stock (ad)" in the shop, via `CG.rewarded(ok, fail(code))`. If the SDK reports `adsDisabled` (Basic Launch, kids mode) the buttons are removed for the session (`CG.adsOff`); with an ad blocker they are disabled and say why. No reward is ever given on an ad error.
+- Rewarded cooldown: after a whole ad is watched, that button is disabled for 1 minute and shows "ready in m:ss" (`CG.RW_COOLDOWN`, `CG.rwBind`). "Double your coins" and "Free stock" have separate cooldowns. A failed or skipped ad starts none. The timer lives in memory, so reloading the page resets it.
+- While an ad is requested or playing, `#adwait` blocks every click and `CG.adBusy` blocks the keyboard until `adFinished` / `adError` (120 s safety net).
+- QUICK PLAY (next to PLAY, bot mode only) drafts for you and starts the battle in one click (`Shop.quick()`, called from `startMatch(true)`). PLAY keeps the normal draft screen. Tutorial and P v P always use the draft screen.
+- Audio is muted during ads; the battle pauses and audio suspends when the tab is hidden.
+- Phones in landscape get a larger HUD (`--hu` in ui/stage.js) and a phone layout for title, draft and shop (`css/phone.css`, class `phone` on `#stage`, set in `fit()`). Desktop and tablets never get it.
+
 ## JavaScript (js/)
 
 | File | What is in it |
 |---|---|
-| config.js | TUNE: every balance number (physics, wind, movement, score, AI) |
+| game-config.js | GAME CONFIG (`TUNE`): every game-wide number (physics, wind, movement, score, AI, blast rules, stomp, match defaults, shop/economy, ranks) |
+| weapon-config.js | WEAPON CONFIG: per-weapon damage / radius / kick multipliers, price, starter, on/off, plus per-category and global multipliers (load before weapons/core.js) |
 | core/utils.js | screen constants and small maths/DOM helpers |
 | core/audio.js | SFX and procedural music |
 | world/terrain.js | map themes and destructible terrain (T) |
@@ -36,7 +64,7 @@ Open only the files needed for the task. Edit in place; do not rewrite whole fil
 | ui/tutorial.js | coach-mark tutorial |
 | ui/stage.js | auto-aim, window-size world (WORLD limits, applyWorldSize, fit), tooltips, game state G |
 | ui/performance.js | graphics quality (Auto / High / Low) |
-| ui/perf-monitor.js | F3 performance panel: FPS, frame graph, lag spikes, quality, memory, game load (PerfMon) |
+| ui/perf-monitor.js | F3 performance panel: FPS, frame graph, lag spikes, quality, memory, game load (PerfMon). OFF in the shipping build; open `index.html?perfmon=1` to use it while developing |
 | ui/title.js | title screen and demo battle |
 | ui/draft.js | weapon draft screen |
 | game/match.js | match flow: start, turns, firing |
@@ -59,15 +87,24 @@ Open only the files needed for the task. Edit in place; do not rewrite whole fil
 | menus.css | results, main menu, tips, help, pause |
 | store.css | coins and tank/weapon store |
 | tutorial.css | tutorial, coach marks, rotate-device notice |
-| perf-monitor.css | F3 performance panel |
+| perf-monitor.css | F3 performance panel (only used with `?perfmon=1`) |
 | tank-picker.css | tank picker and store tabs (overrides, keep last) |
 
 ## Common edits
 
-- Balance numbers: `js/config.js`
+- Game-wide balance numbers: `js/game-config.js` (see "Tuning the game" below)
+- Per-weapon balance (damage, blast size, knockback, price, starter, switch off): `js/weapon-config.js`
 - One weapon's stats or behaviour: search its name in `js/weapons/`; its look is `WSTY` in `js/world/shots.js`; its icon is in `js/ui/icons.js`
-- A new weapon may also need an entry in the AI lists (`js/ai/ai.js`) and starter list (`js/data/settings.js`)
+- A new weapon may also need an entry in the AI lists (`js/ai/ai.js`); its numbers, starter flag and price go in `js/weapon-config.js`
 - Screen layout/text: `index.html`
+
+## Tuning the game
+Edit numbers in two files, reload the page. No build step.
+- `js/game-config.js` (`TUNE`): physics (shell gravity, muzzle speed, wind force, tank air gravity), wind, driving, scoring and fall damage, bot skill and adaptive difficulty, coin rewards, blast rules (`blast`: falloff, direct-hit minimum, point-blank bonus, terrain cover, knockback), Rocket Hop stomp (`stomp`), title-screen defaults and volley options (`match`), shop (`economy`: start coins, restock cost, stock size, automatic price formula), rank titles (`ranks`), per-tank overrides (`models`).
+- `js/weapon-config.js`: every gameplay number of every weapon, one block per weapon, all commented. Each block starts with `enabled`, `starter`, `price`, the `damage` / `radius` / `kick` multipliers, the POWER / BLAST bar ratings and bot values, and the flight (`speed`, `gravity`, `wind`, `hitRadius`). The rest of the block is that weapon's own numbers: blast radius and points, number of bomblets / bolts / hops, spreads and angles, speeds, fuse and burn times, cloud sizes, trap size and duration, and so on. The multipliers stack as weapon x category (`CATEGORY_CFG`) x everything (`WEAPON_GLOBAL`). `enabled: false` removes a weapon from the shop, draft, practice, bot and random picks.
+- How it hooks in: `def()` (weapons/core.js) calls `applyWeaponCfg()` for every weapon, which stores the numbers in `WP.<id>`; a weapon's code reads them as `const P = WP.<id>;`. world.js reads the multipliers back with `wtune()` in `explode`, `award`, `awardDot`, `dirt` and `addZone` (the weapon being fired is `tank.cid`, `projectile.cid`, `blob.cid` or `zone.cid`). The bot, auto-aim and aim preview use each weapon's own `speed` / `gravity` / `wind`. Weapon descriptions fill in their numbers (`{bomblets:word}` in a `desc` becomes "six").
+- Adding a weapon: write the `def(...)` in a weapons file, read its numbers from `WP.<id>`, and add a block for it to `WEAPON_CFG` (a weapon with no block does not work).
+- What stays in the weapon code: behaviour (what happens in what order) and the look (colours, sizes of sprites, particles, sounds).
 
 ## Resizable world
 `VW` x `VH` (core/utils.js) are `let` and follow the window: 1 game unit = 1 screen pixel between 1280x720 and 2520x1080 (max 21:9), smaller windows shrink evenly, bigger ones scale up. Tune the limits in `WORLD` (ui/stage.js).

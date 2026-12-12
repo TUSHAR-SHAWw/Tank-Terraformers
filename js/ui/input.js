@@ -39,6 +39,8 @@ function wireInput() {
   addEventListener('wheel', e => { const el = e.target && e.target.closest ? e.target : null; if (el && el.closest('#grid')) return; e.preventDefault(); const tr = el && el.closest('#tray'); if (tr) tr.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; }, { passive: false });
   addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', ' '].includes(e.key) && !(e.key === ' ' && e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) e.preventDefault(); });
   addEventListener('keydown', e => {
+    if (typeof Loading !== 'undefined' && Loading.on) return;   // still loading: the game is not ready for input
+    if (typeof CG !== 'undefined' && CG.adBusy) { e.preventDefault(); return; }   // ad requested or playing: nothing may be triggered underneath
     if (e.target && (e.target.id === 'inName' || e.target.id === 'inName2')) { if (e.key === 'Enter') playClick(); return; }
     SFX.init(); SFX.resume();
     const k = e.key; keys._shift = e.shiftKey;
@@ -108,9 +110,9 @@ function wireInput() {
   cv.addEventListener('wheel', e => { if (!live()) return; e.preventDefault(); const p = toStage(e.clientX, e.clientY); World.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   // menus
-  $('#btnPlay').onclick = playClick;
-  $('#btnShop').onclick = () => Store.open('weapons'); $$('#storeTabs .chip').forEach(b => b.onclick = () => Store.setTab(b.dataset.tab)); $('#btnMoreTanks').onclick = () => Store.open('paint'); $('#btnStoreBack').onclick = closeStore; $('#btnRestock').onclick = () => Store.refresh();
-  $('#btnResShop').onclick = () => { toTitle(); Store.open(); };
+  $('#btnPlay').onclick = playClick; $('#btnQuick').onclick = () => { SFX.init(); startMatch(true); };
+  $('#btnShop').onclick = () => Store.open('weapons'); $$('#storeTabs .chip').forEach(b => b.onclick = () => Store.setTab(b.dataset.tab)); $('#btnMoreTanks').onclick = () => Store.open('paint'); $('#btnStoreBack').onclick = closeStore; $('#btnRestock').onclick = () => Store.refresh(); $('#btnRestockAd').onclick = () => Store.refreshAd();
+  $('#btnResShop').onclick = () => { toTitle(); Store.open(); };   // navigation buttons never show an ad
   $('#btnTut').onclick = () => { Save.coachDraft = false; Save.coachBattle = false; Save.coachPractice = false; persist(); G.tutorial = true; playClick(); };
   $('#coachNext').onclick = e => { e.currentTarget.blur(); coachNext(); }; $('#coachSkip').onclick = e => { e.currentTarget.blur(); coachEnd(true); };
   $('#btnAuto2').onclick = e => { e.currentTarget.blur(); if (G.human()) { autoAim(G.me, true); SFX.tick(); FX.text(G.me.x, G.me.y - 70, 'AUTO-AIM', '#ffffff', 17, .9); } };
@@ -118,7 +120,7 @@ function wireInput() {
   $('#btnHelpClose').onclick = () => $('#help').classList.add('off');
   $('#btnStart').onclick = beginBattle; $('#btnAuto').onclick = () => Shop.auto(); $('#btnAutoAll').onclick = () => Shop.pvpAutoAll();
   $('#btnShopBack').onclick = () => { if (G.st !== 'shop') return; if (Coach.on) coachEnd(false); SFX.ui(); toTitle(); };
-  $('#btnAgain').onclick = startMatch; $('#btnMenu').onclick = toTitle;
+  $('#btnAgain').onclick = () => CG.midgame(startMatch); $('#btnMenu').onclick = toTitle;   // midgame ad: only on Rematch (a natural break between battles). Shop / Main menu are navigation: no ad
   $('#btnPause').onclick = togglePause; $('#btnResume').onclick = togglePause; $('#btnQuit').onclick = toTitle;
   $('#btnSettings').onclick = $('#btnPauseSet').onclick = openSettings;
   $('#btnSetBack').onclick = closeSettings; $('#btnSetQuit').onclick = () => { closeSettings(); toTitle(); };

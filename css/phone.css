@@ -1,0 +1,76 @@
+/* PHONE LAYOUT (landscape touch screens, see fit() in ui/stage.js; class "phone" on #stage).
+   On a phone the 1280x720 design would show at about half size, so title, weapon draft and shop get their own compact layout here.
+   Their frame (.frame) is the whole screen in "design px" (about 0.9 real px each, around 930x430), so text is readable.
+   Desktop and tablets never get the .phone class, so none of this applies to them. */
+
+/* ---------- title + setup ---------- */
+#stage.phone #title .coinbadge{left:16px!important;top:8px!important;padding:3px 12px 3px 9px;font-size:16px}
+#stage.phone #title .logo{left:16px;top:42px;font-size:58px}
+#stage.phone #title .logo span{font-size:37px;margin-top:2px}
+#stage.phone #title .tag,#stage.phone #title .hint{display:none}
+#stage.phone #title .menu{left:16px;top:158px;width:340px;gap:8px}
+#stage.phone #title .menu .big{font-size:22px;padding:10px 16px}
+#stage.phone #title .mgrid{gap:8px}
+#stage.phone #title .menu .tile{padding:10px 12px;font-size:14px}
+#stage.phone #tipTitle{left:16px;top:auto;bottom:10px;width:340px;padding:7px 12px;font-size:13px;line-height:1.35}
+#stage.phone #title .setup{left:372px;right:14px;top:10px;bottom:10px;width:auto;max-height:none;padding:9px 16px;gap:7px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#stage.phone #title .setup .chip{padding:6px 12px;font-size:14px}
+#stage.phone #title .setup .field label{margin-bottom:4px}
+#stage.phone #title .setup .field small{margin-top:3px;font-size:12.5px}
+#stage.phone #title .setup #tankPrev{width:104px;height:66px}
+#stage.phone #title .setup .tp-col{gap:5px}
+#stage.phone #title .setup .chips{gap:5px}
+#stage.phone #title .setup #chMode .chip{padding:5px 11px;font-size:13.5px}
+#stage.phone #title .setup .tp-more{padding:5px 10px;font-size:12.5px}
+#stage.phone #title .setup .field label{font-size:13px}
+#stage.phone #title .setup input#inName,#stage.phone #title .setup input#inName2{font-size:15px;padding:5px 10px}
+#stage.phone #title .setup .sw{width:26px;height:26px}
+
+/* ---------- weapon draft ---------- */
+#stage.phone #shop header{top:5px;display:flex;justify-content:center;align-items:baseline;gap:14px}
+#stage.phone #shop h2{font-size:22px}
+#stage.phone #shopStatus{margin:0;font-size:15px;height:auto}
+#stage.phone #shopBody{left:10px;right:10px;top:34px;bottom:54px;gap:8px}
+#stage.phone #shopBody aside{width:158px;padding:9px;gap:7px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#stage.phone #shopBody aside>*{flex:none}
+#stage.phone .slots{gap:5px}
+#stage.phone #tipDraft{display:none}
+#stage.phone #grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));grid-auto-rows:106px}
+#stage.phone .gc img{width:54px;height:54px}
+#stage.phone .gc span{font-size:13.5px}
+#stage.phone #info{min-height:0;font-size:13.5px}
+#stage.phone #info h4{font-size:17px}
+#stage.phone #shop footer{bottom:8px;gap:10px}
+#stage.phone #shop footer button{padding:8px 14px;font-size:15px}
+#stage.phone #shop footer .big{font-size:17px;padding:9px 26px}
+
+/* ---------- shop ---------- */
+#stage.phone #store header{top:4px}
+#stage.phone #store h2{font-size:22px}
+#stage.phone #storeSub{margin-top:0;font-size:13px}
+#stage.phone #storeTabs{left:10px;top:7px}
+#stage.phone #storeTabs .chip{padding:6px 12px;font-size:14px}
+#stage.phone #storeBal{right:12px!important;top:7px!important;font-size:17px}
+#stage.phone #sgrid,#stage.phone #sgrid.tall{left:10px;right:10px;top:52px;bottom:96px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));grid-auto-rows:150px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding-right:4px}
+#stage.phone #sgrid.tall{grid-auto-rows:190px}
+#stage.phone #sgrid.small{left:10px;right:10px;top:52px;bottom:96px;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));grid-auto-rows:152px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
+#stage.phone #storeInfo{left:10px;right:10px;top:auto;bottom:50px;height:38px;padding:8px 12px;font-size:13.5px}
+#stage.phone #store footer{bottom:7px;gap:10px}
+#stage.phone #store footer button{padding:8px 14px;font-size:15px}
+#stage.phone #store footer .big{font-size:17px;padding:9px 30px}
+
+/* ---------- refinements ---------- */
+/* title setup: "volleys each" shares the first row with the name field so all options fit without scrolling */
+#stage.phone #title .setup{display:grid;grid-template-columns:1fr auto;column-gap:16px;row-gap:7px;align-content:start}
+#stage.phone #title .setup>*{grid-column:1/-1}
+#stage.phone #title .setup>:nth-child(1){grid-column:1;grid-row:1}
+#stage.phone #title .setup>#fVol{grid-column:2;grid-row:1}
+/* shop: the subtitle sits between the tabs and the coin badge and is cut with an ellipsis if there is no room */
+#stage.phone #store header{left:285px;right:120px;top:3px}
+#stage.phone #storeSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+#stage.phone #title #fVol label{white-space:nowrap}
+#stage.phone #title #fVol .chips{flex-wrap:nowrap}
+#stage.phone #title .setup input#inName{width:150px}
+
+#stage.phone #title .menu .playrow{gap:8px}
+#stage.phone #title .menu .playrow .big.quick{font-size:14px;padding:10px 8px;gap:6px}

@@ -75,7 +75,7 @@ function drawEndFx(c) {
     if (k === 'lose') { y = 250 - Math.pow(1 - Math.min(1, t / .8), 2) * 320; sc = 1; if (t < 1.2 && t > .8) { x += rnd(-6, 6); y += rnd(-4, 4); } }
     c.setTransform(Stage.kx, 0, 0, Stage.ky, 0, 0); c.globalAlpha = out * Math.min(1, t * 4);
     c.translate(x, y); c.scale(sc, sc); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    c.font = '900 150px "Trebuchet MS","Segoe UI",system-ui,sans-serif';
+    c.font = '900 150px "Barlow","Trebuchet MS","Segoe UI",system-ui,sans-serif';
     const g = c.createLinearGradient(0, -70, 0, 70);
     if (k === 'win') { g.addColorStop(0, '#fff6c8'); g.addColorStop(.5, '#ffd24a'); g.addColorStop(1, '#ff8a2a'); }
     else if (k === 'lose') { g.addColorStop(0, '#ffb0b8'); g.addColorStop(.5, '#ff4a5a'); g.addColorStop(1, '#7a0a1a'); }
@@ -92,7 +92,7 @@ function drawEndFx(c) {
       const cg = c.createLinearGradient(0, -44, 0, 40); cg.addColorStop(0, '#fff6c8'); cg.addColorStop(.5, '#ffd24a'); cg.addColorStop(1, '#e88a1a'); c.fillStyle = cg; c.fill();
       c.fillStyle = '#ff5a7a'; c.beginPath(); c.arc(0, 18, 8, 0, TAU); c.fill(); c.fillStyle = '#7ad8ff'; c.beginPath(); c.arc(-38, 22, 5.5, 0, TAU); c.arc(38, 22, 5.5, 0, TAU); c.fill(); c.restore();
     }
-    if (EndFx.sub) { c.font = '800 30px "Trebuchet MS","Segoe UI",system-ui,sans-serif'; c.lineWidth = 6; c.strokeStyle = 'rgba(12,8,30,.85)'; c.strokeText(EndFx.sub, 0, 100); c.fillStyle = '#fff'; c.fillText(EndFx.sub, 0, 100); }
+    if (EndFx.sub) { c.font = '800 30px "Barlow","Trebuchet MS","Segoe UI",system-ui,sans-serif'; c.lineWidth = 6; c.strokeStyle = 'rgba(12,8,30,.85)'; c.strokeText(EndFx.sub, 0, 100); c.fillStyle = '#fff'; c.fillText(EndFx.sub, 0, 100); }
   }
   c.restore();
 }
@@ -114,8 +114,21 @@ function finish() {
     <tr><td>${acc(a)}</td><td>Accuracy</td><td>${acc(b)}</td></tr><tr><td>${Math.round(a.stats.best)}</td><td>Best volley</td><td>${Math.round(b.stats.best)}</td></tr>`;
   const R = TUNE.rewards, mult = R.base + Cfg.diff * R.perLevel, ptsC = Math.max(0, sa) / R.pointsDivisor, bonus = win === null ? R.drawBonus : youWin ? R.winBonus : R.loseBonus, earned = Math.round((ptsC + bonus) * mult);
   if (!pvp) { Save.coins += earned; Save.earned += earned; Save.matches++; if (youWin) Save.wins++; restock(); persist(); }   // friendly 2-player matches give no coins or rank
-  $('#rCoins').innerHTML = `<div style="font-size:30px;font-weight:900;color:#ffd45a"><u class="coin" style="width:26px;height:26px"></u> +<span id="rCoinN">0</span></div><div>${Math.round(ptsC)} from points + ${bonus} ${win === null ? 'draw' : youWin ? 'win' : 'participation'} bonus × ${mult.toFixed(2)} difficulty · balance ${Save.coins}</div>`;
+  $('#rCoins').innerHTML = `<div style="font-size:30px;font-weight:900;color:#ffd45a"><u class="coin" style="width:26px;height:26px"></u> +<span id="rCoinN">0</span></div><div>${Math.round(ptsC)} from points + ${bonus} ${win === null ? 'draw' : youWin ? 'win' : 'participation'} bonus × ${mult.toFixed(2)} difficulty · balance <span id="rBal">${Save.coins}</span></div>${earned > 0 && CG.canOffer() ? '<button id="btnDouble" class="adbtn"' + (CG.adblock ? ' disabled' : '') + '>▶ Watch an ad: double your coins</button><div id="adNote">' + (CG.adblock ? 'Ads are blocked by your ad blocker, so this bonus is unavailable.' : '') + '</div>' : ''}`;
   if (pvp) $('#rCoins').innerHTML = '<div>Friendly 2-player match · no coins or rank progress</div>';
+  const dbl = $('#btnDouble');   // rewarded ad: the player gets the same coins again, once per battle
+  if (dbl) dbl.onclick = () => {
+    dbl.disabled = true; SFX.ui();
+    CG.rewarded(() => { Save.coins += earned; Save.earned += earned; persist(); updateCoinUI(); $('#rCoinN').textContent = earned * 2; $('#rBal').textContent = Save.coins; dbl.remove(); SFX.hit(true); },
+      code => {   // never leave a dead ad button: ads off for the session = remove it, ad blocker = disabled with a notice, cooldown = countdown, anything else = try again
+        if (code === 'adsDisabled') { dbl.remove(); $('#adNote').textContent = ''; }
+        else if (code === 'cooldown' || code === 'busy') bindDbl();
+        else if (code === 'adblock') { dbl.disabled = true; $('#adNote').textContent = 'Ads are blocked by your ad blocker, so this bonus is unavailable.'; }
+        else { dbl.disabled = false; $('#adNote').textContent = 'No ad available right now. Try again in a moment.'; }
+      }, 'double');
+  };
+  const bindDbl = () => CG.rwBind(dbl, 'double', '▶ Watch an ad: double your coins', '▶ Double your coins', () => !CG.adblock);
+  if (dbl) bindDbl();   // shows the countdown while the 1-minute cooldown of an earlier ad is still running
   setTimeout(() => { if (G.st === 'over') { $('#result').classList.remove('off'); if (!pvp) countUp(earned); } }, 3200);
   startEndFx(win === null ? 'draw' : youWin ? 'win' : 'lose', $('#rSub').textContent); G.hopT = .6; G.endLoser = win ? (win === a ? b : a) : null; G.boomN = win ? 4 : 0; G.boomT = .2;
   if (youWin) CG.happy();   // victory

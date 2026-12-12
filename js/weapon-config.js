@@ -1,0 +1,956 @@
+'use strict';
+// WEAPON CONFIG: every gameplay number of every weapon (damage, sizes, counts, speeds, timers, price, starters, on/off)
+/* =====================================================================
+   WEAPON CONFIG: tune every weapon from this one file. Edit numbers only, then reload the page.
+   Game-wide numbers (wind, fuel, scoring, shop economy, blast rules) live in game-config.js.
+   The weapon code (js/weapons/) only holds the behaviour and the look; it reads all of its numbers from here.
+
+   Every weapon has the same first lines:
+     enabled     false removes the weapon from the whole game (shop, draft, practice, bot, random picks)
+     starter     true = owned from the first launch; false = must be bought in the shop
+     price       coins in the shop. null = automatic (formula in game-config.js: economy.weaponPrice)
+     damage      MULTIPLIER on every point the weapon scores (blast, direct hit, burn, fall damage it causes). 0 = harmless
+     radius      MULTIPLIER on the size of its explosions and craters, Dirtball heaps, paint splats, traps
+                 (weapons whose area is built in their own code have no `radius` line: Rampart, Riser, Aegis Shield, Digger, Mountain,
+                 Mountain Remover, Mud Rain, Rail Gun, Orbital Strike, Twister. Change their sizes with their own numbers)
+     kick        MULTIPLIER on the knockback its explosions give tanks. 0 = none
+     ratingPower the POWER bar and the "lock-on allowed" test (20 or more)         ratingBlast  the BLAST bar and the automatic price
+     aiValue     how much the bot likes the weapon (also feeds the price)          aiReach      how big a miss the bot tolerates with it
+     speed       MULTIPLIER on the muzzle speed (1 = normal; the aim preview and the bot take it into account)
+     gravity     how hard it falls (1 = normal, 0 = flies straight)               wind  how much the wind pushes it (1 = normal, 0 = none)
+     hitRadius   how close it must pass a tank or the ground to hit
+   ...followed by the weapon's own numbers, each commented. Those are real values, not multipliers.
+
+   The three multipliers also stack with the category and global ones:  weapon x category (CATEGORY_CFG) x everything (WEAPON_GLOBAL).
+   Example: shell damage 1.2 and category Blast damage 0.9 -> the shell scores 1.08x the points set below.
+   Do not delete lines: set a number to 0 instead. A weapon with no entry here will not work.
+   Item descriptions that mention a number (for example "six bomblets") follow the numbers automatically.
+   Chaos / Wild Card throws other weapons: each of them uses its own numbers from this file.
+   ===================================================================== */
+
+/* ---- multiply EVERY weapon at once (handy for quick tests: set damage to 2 and play) ---- */
+const WEAPON_GLOBAL = { damage: 1, radius: 1, kick: 1 };
+
+/* ---- multiply a whole family of weapons ---- */
+const CATEGORY_CFG = {
+  Blast:     { damage: 1, radius: 1, kick: 1 },
+  Bounce:    { damage: 1, radius: 1, kick: 1 },
+  Roll:      { damage: 1, radius: 1, kick: 1 },
+  Smart:     { damage: 1, radius: 1, kick: 1 },
+  Spread:    { damage: 1, radius: 1, kick: 1 },
+  Terrain:   { damage: 1, radius: 1, kick: 1 },
+  Utility:   { damage: 1, radius: 1, kick: 1 },
+  Burrow:    { damage: 1, radius: 1, kick: 1 },
+  Fire:      { damage: 1, radius: 1, kick: 1 },
+  Energy:    { damage: 1, radius: 1, kick: 1 },
+  Tactical:  { damage: 1, radius: 1, kick: 1 },
+  Chaos:     { damage: 1, radius: 1, kick: 1 },
+  Sky:       { damage: 1, radius: 1, kick: 1 },
+  Trap:      { damage: 1, radius: 1, kick: 1 },
+  Paint:     { damage: 1, radius: 1, kick: 1 },
+};
+
+/* ---- the weapons ---- */
+const WEAPON_CFG = {
+
+  /* ======== BLAST ======== */
+  /* Standard Shell */
+  shell: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 34, ratingBlast: 38, aiValue: 34, aiReach: 50,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 38,               // radius of the shell's own blast
+    blastPts: 34,                  // points at the centre of that blast
+  },
+  /* Big Bertha */
+  bertha: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 24, ratingBlast: 74, aiValue: 24, aiReach: 86,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 5,
+    blastRadius: 76,               // radius of the shell's own blast
+    blastPts: 25,                  // points at the centre of that blast
+    blastKick: .8,                 // knockback
+  },
+  /* Triple Threat */
+  triple: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 60, ratingBlast: 30, aiValue: 40, aiReach: 70,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    spreadAngles: [-6, 0, 6],      // one shell per entry; the number is the angle offset in degrees
+    blastRadius: 30,               // blast radius of each shell
+    blastPts: 24,                  // points of each shell
+  },
+  /* Fan Fire */
+  fan: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 68, ratingBlast: 28, aiValue: 42, aiReach: 100,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    spreadAngles: [-11, -5.5, 0, 5.5, 11], // one shell per entry; the number is the angle offset in degrees
+    blastRadius: 28,               // blast radius of each shell
+    blastPts: 17,                  // points of each shell
+  },
+  /* Sniper */
+  sniper: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 88, ratingBlast: 14, aiValue: 88, aiReach: 22,
+    speed: 1, gravity: .5, wind: .4, hitRadius: 2.4,
+    blastRadius: 14,               // radius of the shell's own blast
+    blastPts: 88,                  // points at the centre of that blast
+    blastKick: 2.6,                // knockback (throws tanks)
+  },
+  /* Nuke */
+  nuke: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 100, ratingBlast: 64, aiValue: 100, aiReach: 70,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 4,
+    blastRadius: 64,               // radius of the shell's own blast
+    blastPts: 100,                 // points at the centre of that blast
+    blastKick: 1.1,                // knockback
+  },
+  /* Mega Nuke */
+  mega: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 74, ratingBlast: 132, aiValue: 74, aiReach: 140,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 6,
+    blastRadius: 132,              // radius of the shell's own blast
+    blastPts: 74,                  // points at the centre of that blast
+    blastKick: 1.3,                // knockback
+  },
+
+  /* ======== BOUNCE ======== */
+  /* Hopper */
+  hopper: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 56, ratingBlast: 24, aiValue: 40, aiReach: 60,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 36,               // radius of the shell's own blast (used as the default)
+    blastPts: 28,                  // points at the centre of that blast
+    hops: 5,                       // number of hops before the final blast
+    hopRadius: 22,                 // blast radius when it lands on ground
+    hopPts: 15,                    // points when it lands on ground
+    tankHitRadius: 32,             // blast radius when it hits a tank (it keeps hopping)
+    tankHitPts: 26,                // points when it hits a tank
+    finalRadius: 40,               // radius of the last blast
+    finalPts: 30,                  // points of the last blast
+    hopLift: 320,                  // upward speed of each hop
+    hopLiftRandom: 60,             // random extra upward speed (0 to this)
+    hopSpeedKeep: .4,              // share of sideways speed kept after each hop
+  },
+  /* Skipper */
+  skipper: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 56, ratingBlast: 22, aiValue: 40, aiReach: 70,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 34,               // radius of the shell's own blast (used as the default)
+    blastPts: 24,                  // points at the centre of that blast
+    skips: 5,                      // number of skips before the final blast
+    skipRadius: 20,                // blast radius of each skip on ground
+    skipPts: 12,                   // points of each skip on ground
+    bounciness: .66,               // bounce strength off the ground (1 = no energy lost)
+    skipSpeedGain: 1.05,           // sideways speed multiplier after each skip
+    tankHitRadius: 30,             // blast radius when it skips off a tank
+    tankHitPts: 24,                // points when it skips off a tank
+    tankSkipMinLift: 200,          // minimum upward speed after skipping off a tank
+    tankSkipLiftKeep: .5,          // share of its downward speed turned upward off a tank
+    tankSkipMinSpeed: 120,         // minimum sideways speed after skipping off a tank
+    finalRadius: 40,               // radius of the last blast
+    finalPts: 28,                  // points of the last blast
+  },
+
+  /* ======== ROLL ======== */
+  /* Crawler */
+  crawler: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 34, ratingBlast: 46, aiValue: 36, aiReach: 120,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 46,               // radius of the shell's own blast
+    blastPts: 34,                  // points at the centre of that blast
+    fuse: 2.6,                     // seconds it crawls before blowing up
+    crawlSpeed: 150,               // crawl speed
+    triggerDistance: 26,           // blows up when this close to the enemy
+    edgeFallSpeed: 100,            // sideways speed when it crawls off a ledge
+  },
+  /* Wrecking Ball */
+  wreck: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 54, ratingBlast: 10, aiValue: 58, aiReach: 40,
+    speed: 1, gravity: 1.25, wind: 1, hitRadius: 8,
+    blastRadius: 10,               // radius of the (harmless) landing burst
+    blastPts: 0,                   // points of that burst
+    tankPts: 54,                   // points for smashing an enemy tank
+    selfPts: 16,                   // points it deals if it hits its own tank
+    throwX: 320,                   // sideways speed given to a smashed tank
+    throwY: 300,                   // upward speed given to a smashed tank
+    afterHitVx: -.3,               // sideways speed multiplier after smashing a tank (negative = bounces back)
+    afterHitVy: 150,               // upward speed after smashing a tank
+    groundBounce: .42,             // bounce strength off the ground
+    groundFriction: .93,           // sideways speed multiplier per ground bounce
+    craterRadius: 12,              // size of the dent it leaves
+    stopSpeed: 55,                 // stops when its speed drops under this
+    maxBounces: 9,                 // stops after this many ground bounces
+  },
+
+  /* ======== SMART ======== */
+  /* Seeker */
+  seeker: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 38, ratingBlast: 36, aiValue: 38, aiReach: 150,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 36,               // radius of the shell's own blast
+    blastPts: 38,                  // points at the centre of that blast
+    lockDelay: .3,                 // seconds in flight before it can lock on
+    lockRange: 190,                // locks on when the enemy is this close
+    lockGravity: .15,              // gravity after locking
+    lockWind: .3,                  // wind effect after locking
+    turnRate: 3.2,                 // how sharply it steers
+    minSpeed: 340,                 // slowest speed while homing
+    maxSpeed: 520,                 // fastest speed while homing
+  },
+  /* Quad Missile */
+  quad: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 68, ratingBlast: 24, aiValue: 56, aiReach: 130,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 32,               // radius of the shell's own blast
+    blastPts: 18,                  // points at the centre of that blast
+    missiles: 4,                   // number of homing missiles released at the top of the arc
+    missileSpread: .45,            // angle between missiles (radians)
+    missileSpeed: 240,             // launch speed of the missiles
+    inheritVx: .3,                 // share of the shell's sideways speed passed on
+    missileRadius: 24,             // blast radius of each missile
+    missilePts: 24,                // points of each missile
+    missileLife: 4,                // seconds a missile flies
+    steerDelay: .25,               // seconds before the missiles start homing
+    turnRate: 3.6,                 // how sharply they steer
+    minSpeed: 380,                 // slowest homing speed
+    maxSpeed: 480,                 // fastest homing speed
+  },
+  /* Plumb Bomb */
+  plumb: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 44, ratingBlast: 42, aiValue: 40, aiReach: 120,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 42,               // radius of the shell's own blast
+    blastPts: 44,                  // points at the centre of that blast
+    armDelay: .25,                 // seconds in flight before it can drop
+    minHeight: 25,                 // must be at least this far above the enemy to drop
+    dropSpeed: 260,                // minimum downward speed once dropped
+  },
+  /* Arc Zapper */
+  zapper: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 62, ratingBlast: 120, aiValue: 56, aiReach: 130,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 30,               // radius of the shell's own blast
+    blastPts: 14,                  // points at the centre of that blast
+    armDelay: .3,                  // seconds in flight before it can zap
+    range: 135,                    // zaps a tank this close
+    arcPts: 60,                    // points of the arc at point blank
+    arcFalloffRange: 220,          // distance at which the arc's points fall to zero
+    arcLift: 140,                  // upward speed given to the zapped tank
+    endRadius: 20,                 // radius of the final blast
+    endPts: 4,                     // points of the final blast
+  },
+
+  /* ======== SPREAD ======== */
+  /* Cluster Bomb */
+  cluster: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 66, ratingBlast: 26, aiValue: 52, aiReach: 90,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 30,               // radius of the shell's own blast
+    blastPts: 14,                  // points at the centre of that blast
+    bomblets: 6,                   // bomblets released at the top of the arc
+    bombletSpread: 38,             // sideways speed between neighbouring bomblets
+    inheritVx: .97,                // share of the shell's sideways speed kept
+    inheritVy: .9,                 // share of the shell's vertical speed kept
+    vyRandom: 30,                  // random vertical speed (+/-)
+    bombletRadius: 28,             // blast radius of each bomblet
+    bombletPts: 16,                // points of each bomblet
+  },
+  /* Cracker Line */
+  crackers: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 70, ratingBlast: 20, aiValue: 56, aiReach: 120,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 24,               // radius of the shell's own blast
+    blastPts: 12,                  // points at the centre of that blast
+    lineCount: 9,                  // blasts on EACH side of the impact
+    spacing: 20,                   // distance between blasts
+    delayStep: .04,                // seconds between neighbouring blasts
+    searchHeight: 70,              // how far above the impact it looks for the ground
+    segmentRadius: 21,             // blast radius of each blast in the line
+    segmentPts: 15,                // points of each blast in the line
+  },
+  /* Scatter Pop */
+  scatter: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 60, ratingBlast: 24, aiValue: 48, aiReach: 90,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 20,               // radius of the shell's own blast
+    blastPts: 8,                   // points at the centre of that blast
+    bullets: 6,                    // bullets that leap up from the impact
+    fanSpread: .24,                // angle between bullets (radians)
+    jitter: .05,                   // random angle (+/- radians)
+    speedMin: 300,                 // slowest bullet
+    speedMax: 420,                 // fastest bullet
+    bulletRadius: 26,              // blast radius of each bullet
+    bulletPts: 15,                 // points of each bullet
+  },
+  /* Chain Blast */
+  chain: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 84, ratingBlast: 28, aiValue: 62, aiReach: 100,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 22,               // radius of the shell's own blast
+    blastPts: 8,                   // points at the centre of that blast
+    blasts: 12,                    // random explosions
+    delayStep: .09,                // seconds between explosions
+    areaX: 90,                     // how far sideways they can land (+/-)
+    areaUp: 70,                    // how far above the impact they can land
+    areaDown: 6,                   // how far below the impact they can land
+    radiusMin: 24,                 // smallest blast radius
+    radiusMax: 32,                 // largest blast radius
+    eachPts: 14,                   // points of each explosion
+  },
+  /* Carpet Bomb */
+  carpet: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 90, ratingBlast: 30, aiValue: 66, aiReach: 110,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 30,               // radius of the shell's own blast
+    blastPts: 18,                  // points at the centre of that blast
+    bombs: 8,                      // bombs dropped along the descent
+    interval: .075,                // seconds between bombs
+    inheritVx: .3,                 // share of the shell's sideways speed given to each bomb
+    dropSpeed: 30,                 // downward speed of each bomb
+    bombRadius: 30,                // blast radius of each bomb
+    bombPts: 20,                   // points of each bomb
+  },
+  /* Fragger */
+  frag: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 80, ratingBlast: 14, aiValue: 60, aiReach: 110,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 18,               // radius of the shell's own blast
+    blastPts: 5,                   // points at the centre of that blast
+    armDelay: .3,                  // seconds in flight before it can detonate
+    triggerDistance: 80,           // detonates this close to the enemy
+    fragments: 30,                 // shrapnel pieces
+    fragSpeedMin: 110,             // slowest piece
+    fragSpeedMax: 280,             // fastest piece
+    fragLift: 30,                  // upward speed added to every piece
+    fragRadius: 17,                // blast radius of each piece
+    fragPts: 10,                   // points of each piece
+    fragGravity: .45,              // gravity on the pieces
+    fragLifeMin: .5,               // shortest piece life (seconds)
+    fragLifeMax: .8,               // longest piece life (seconds)
+  },
+  /* Splitter Bomb */
+  split: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 120, ratingBlast: 26, aiValue: 80, aiReach: 90,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 24,               // radius of the shell's own blast
+    blastPts: 10,                  // points at the centre of that blast
+    rockets: 4,                    // rockets that leap from the impact
+    fanSpread: .26,                // angle between rockets (radians)
+    speedMin: 380,                 // slowest rocket
+    speedMax: 470,                 // fastest rocket
+    rocketRadius: 24,              // blast radius of each rocket
+    rocketPts: 12,                 // points of each rocket
+    bombs: 3,                      // bombs each rocket splits into
+    bombSpread: 70,                // sideways speed between neighbouring bombs
+    bombInheritVx: .3,             // share of the rocket's sideways speed given to the bombs
+    bombDrop: 20,                  // downward speed of the bombs
+    bombRadius: 24,                // blast radius of each bomb
+    bombPts: 14,                   // points of each bomb
+  },
+  /* Kernel Burst */
+  kernel: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 70, ratingBlast: 14, aiValue: 46, aiReach: 100,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 18,               // radius of the shell's own blast
+    blastPts: 6,                   // points at the centre of that blast
+    kernels: 16,                   // popping kernels
+    spreadAngle: 1.2,              // how wide they fan out (radians, +/-)
+    speedMin: 140,                 // slowest kernel
+    speedMax: 340,                 // fastest kernel
+    kernelRadius: 14,              // blast radius of each kernel
+    kernelPts: 8,                  // points of each kernel
+    bounces: 1,                    // bounces before a kernel blasts
+    bounciness: .55,               // bounce strength
+    popRadius: 10,                 // radius of the small pop on each bounce
+    popPts: 3,                     // points of the small pop on each bounce
+  },
+
+  /* ======== TERRAIN ======== */
+  /* Dirtball */
+  dirtball: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 28, ratingBlast: 56, aiValue: 30, aiReach: 58,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 4,
+    blastRadius: 0,                // radius of a blast (none by default)
+    blastPts: 0,                   // points of that blast
+    heapRadius: 56,                // size of the dirt heap
+    entombRadius: 46,              // size of the extra heap dropped on a tank it hits
+    entombOffsetY: 10,             // how far above the tank's base the extra heap is centred
+  },
+  /* Mud Rain */
+  mud: {
+    enabled: true, starter: true, price: null,
+    damage: 1, kick: 1,
+    ratingPower: 26, ratingBlast: 110, aiValue: 26, aiReach: 120,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 4,
+    blastRadius: 0,                // radius of a blast (none by default)
+    blastPts: 0,                   // points of that blast
+    cloudHeight: 190,              // how far above the impact the cloud forms
+    cloudMinY: 50,                 // highest the cloud can be
+    cloudMaxY: 400,                // lowest the cloud can be
+    duration: 3.8,                 // seconds it rains
+    interval: .06,                 // seconds between dirt clumps
+    cloudHalfWidth: 105,           // half the width of the cloud
+    dropSpeed: 60,                 // starting fall speed of a clump
+    clumpMin: 8,                   // smallest clump radius
+    clumpMax: 12,                  // largest clump radius
+  },
+  /* Sapper */
+  tunneler: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 42, ratingBlast: 40, aiValue: 32, aiReach: 56,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 40,               // radius of the shell's own blast
+    blastPts: 42,                  // points at the centre of that blast
+    blastCarve: 1.15,              // crater size multiplier
+    burrowLength: 210,             // how far it drills
+    burrowSpeed: 700,              // drilling speed
+    burrowRadius: 9,               // tunnel radius
+    triggerDistance: 34,           // blows up when this close to the enemy
+  },
+  /* Piston */
+  piston: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 54, ratingBlast: 18, aiValue: 32, aiReach: 40,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 20,               // radius of the shell's own blast
+    blastPts: 14,                  // points at the centre of that blast
+    snapRange: 50,                 // a landing this close (sideways) to a tank shifts the shaft right under it
+    snapHeight: 60,                // ...and within this height of it
+    segments: 12,                  // blasts that make up the shaft
+    delayStep: .03,                // seconds between blasts
+    segmentSpacing: 15,            // vertical distance between blasts
+    segmentRadius: 20,             // blast radius of each segment
+    topSegments: 4,                // how many of the top segments score full points
+    topPts: 13,                    // points of each top segment
+    restPts: 3,                    // points of the other segments
+    segmentCarve: 1.75,            // crater width multiplier (the shaft is about 70px wide)
+  },
+  /* Cratering */
+  cratering: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 50, ratingBlast: 30, aiValue: 30, aiReach: 110,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 28,               // radius of the shell's own blast
+    blastPts: 10,                  // points at the centre of that blast
+    craters: 9,                    // craters ripped around the impact
+    delayStep: .05,                // seconds between craters
+    areaMin: 20,                   // nearest a crater can be
+    areaMax: 140,                  // farthest a crater can be
+    areaSquash: .6,                // vertical share of the area (1 = a full circle)
+    craterRadiusMin: 20,           // smallest crater
+    craterRadiusMax: 32,           // largest crater
+    craterPts: 11,                 // points of each crater
+    craterKick: .3,                // knockback of each crater
+  },
+  /* Rampart */
+  rampart: {
+    enabled: true, starter: true, price: null,
+    damage: 1, kick: 1,
+    ratingPower: 0, ratingBlast: 14, aiValue: 16, aiReach: 30,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 0,                // radius of a blast (none by default)
+    blastPts: 0,                   // points of that blast
+    wallHeight: 280,               // height of the wall
+    wallMinTop: 50,                // highest the top of the wall can reach
+    wallHalfWidth: 15,             // half the width of the wall
+    wallSink: 8,                   // how far the wall sinks below the surface
+  },
+
+  /* ======== UTILITY ======== */
+  /* Riser */
+  riser: {
+    enabled: true, starter: true, price: null,
+    damage: 1, kick: 1,
+    ratingPower: 0, ratingBlast: 0, aiValue: 22, aiReach: 0,
+    pillarHeight: 92,              // how high the pillar lifts your tank
+    pillarHalfWidth: 24,           // half the width of the pillar
+    pillarDepth: 16,               // how far the pillar goes below your tank
+    liftSpeed: 150,                // speed of the lift
+  },
+  /* Aegis Shield */
+  dome: {
+    enabled: true, starter: true, price: null,
+    damage: 1, kick: 1,
+    ratingPower: 0, ratingBlast: 0, aiValue: 24, aiReach: 0,
+    shieldPoints: 40,              // damage the shield soaks before it breaks
+  },
+  /* Rocket Hop */
+  jets: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 50, ratingBlast: 62, aiValue: 40, aiReach: 70,
+    launchSpeed: 7,                // launch speed per point of power
+    launchLift: 30,                // extra upward launch speed
+    jetTime: .8,                   // seconds of jet thrust
+  },
+
+  /* ======== BURROW ======== */
+  /* Burrow Bomb */
+  burrower: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 40, ratingBlast: 44, aiValue: 38, aiReach: 150,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 44,               // radius of the shell's own blast
+    blastPts: 40,                  // points at the centre of that blast
+    burrowLength: 420,             // how far it tunnels
+    burrowSpeed: 250,              // tunnelling speed
+    burrowRadius: 7,               // tunnel radius
+    triggerDistance: 28,           // bursts out when this close to the enemy
+  },
+  /* Deep Striker */
+  deep: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 44, ratingBlast: 46, aiValue: 44, aiReach: 60,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 46,               // radius of the shell's own blast
+    blastPts: 44,                  // points at the centre of that blast
+    pierceDepth: 130,              // pixels of terrain it punches through
+    tunnelRadius: 7,               // radius of the hole it leaves
+  },
+
+  /* ======== FIRE ======== */
+  /* Napalm */
+  napalm: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 90, ratingBlast: 26, aiValue: 56, aiReach: 100,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 26,               // radius of the shell's own blast
+    blastPts: 8,                   // points at the centre of that blast
+    blobs: 38,                     // burning blobs sprayed
+    blobSpeedMin: 60,              // slowest blob
+    blobSpeed: 250,                // fastest blob
+    burnTimeMin: 3.8,              // shortest burn (seconds)
+    burnTimeMax: 5.4,              // longest burn (seconds)
+    blobSizeMin: 2.6,              // smallest blob
+    blobSizeMax: 3.8,              // largest blob
+    burnPerSecond: 1.9,            // points per second to a tank touching a blob
+    viscosity: .035,               // how slowly it flows (higher = thicker)
+  },
+  /* Magma Bomb */
+  magma: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 100, ratingBlast: 30, aiValue: 62, aiReach: 90,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 34,               // radius of the shell's own blast
+    blastPts: 14,                  // points at the centre of that blast
+    blobs: 28,                     // lava blobs sprayed
+    blobSpeedMin: 60,              // slowest blob
+    blobSpeed: 220,                // fastest blob
+    burnTimeMin: 4.5,              // shortest burn (seconds)
+    burnTimeMax: 6.2,              // longest burn (seconds)
+    blobSizeMin: 3.6,              // smallest blob
+    blobSizeMax: 5,                // largest blob
+    burnPerSecond: 4,              // points per second to a tank touching a blob
+    viscosity: .07,                // how slowly it flows (higher = thicker)
+    blobGravity: 1,                // gravity on the blobs
+  },
+  /* Acid Rain */
+  acid: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 70, ratingBlast: 110, aiValue: 50, aiReach: 120,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 20,               // radius of the shell's own blast
+    blastPts: 6,                   // points at the centre of that blast
+    cloudHeight: 190,              // how far above the impact the cloud forms
+    cloudMinY: 50,                 // highest the cloud can be
+    cloudMaxY: 400,                // lowest the cloud can be
+    duration: 3.8,                 // seconds it rains
+    interval: .045,                // seconds between drops
+    cloudHalfWidth: 105,           // half the width of the cloud
+    dropSpeed: 60,                 // starting fall speed of a drop
+    dropRadius: 10,                // blast radius of each drop
+    dropPts: 4,                    // points of each drop
+    dropCarve: 1.3,                // crater size multiplier of each drop
+    dropGravity: 1.1,              // gravity on the drops
+    dropWind: .15,                 // wind effect on the drops
+  },
+  /* Sleet Storm */
+  sleet: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 96, ratingBlast: 24, aiValue: 60, aiReach: 120,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 22,               // radius of the shell's own blast
+    blastPts: 6,                   // points at the centre of that blast
+    pellets: 26,                   // ice pellets
+    spreadAngle: 1.15,             // how wide they fan out (radians, +/-)
+    speedMin: 180,                 // slowest pellet
+    speedMax: 430,                 // fastest pellet
+    lifeMin: 3.5,                  // shortest pellet life (seconds)
+    lifeMax: 5,                    // longest pellet life (seconds)
+    bounciness: .55,               // bounce strength
+    touchPts: 2.4,                 // points when a pellet touches a tank
+    drag: .1,                      // air drag
+  },
+
+  /* ======== ENERGY ======== */
+  /* Laser */
+  laser: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 80, ratingBlast: 20, aiValue: 80, aiReach: 20,
+    hitPts: 80,                    // points for a hit
+    hitLift: 160,                  // upward speed given to the tank
+    hitPush: 120,                  // sideways push on the tank
+    missRadius: 22,                // radius of the blast where the beam ends if it hits nothing
+    missPts: 10,                   // points of that blast
+  },
+  /* Rail Cutter */
+  rail: {
+    enabled: true, starter: false, price: null,
+    damage: 1, kick: 1,
+    ratingPower: 56, ratingBlast: 20, aiValue: 66, aiReach: 20,
+    pierceDepth: 260,              // pixels of rock the beam bores through
+    carveRadius: 9,                // width of the tunnel it cuts
+    hitPts: 56,                    // points per tank hit
+    hitLift: 200,                  // upward speed given to each tank
+  },
+  /* Storm Burst */
+  storm: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 100, ratingBlast: 60, aiValue: 70, aiReach: 150,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 26,               // radius of the shell's own blast
+    blastPts: 10,                  // points at the centre of that blast
+    bolts: 10,                     // lightning bolts
+    angleJitter: .2,               // random angle on each bolt (+/- radians)
+    lengthMin: 190,                // shortest bolt
+    lengthMax: 270,                // longest bolt
+    boltPts: 11,                   // points to a tank hit by a bolt
+    carveRadius: 7,                // crater a bolt leaves where it strikes ground
+  },
+  /* Black Hole */
+  well: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 50, ratingBlast: 60, aiValue: 40, aiReach: 150,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 10,               // radius of the shell's own blast
+    blastPts: 0,                   // points at the centre of that blast
+    centerOffsetY: 24,             // how far above the impact the well sits
+    duration: 4.2,                 // seconds before it implodes
+    pullRange: 290,                // range of the pull on tanks
+    airPull: 700,                  // pull on airborne tanks
+    groundPull: 100,               // pull on tanks on the ground
+    coreRange: 48,                 // tanks this close to the centre take damage
+    coreDps: 6,                    // points per second inside the core
+    shellPullRange: 230,           // range of the pull on shells
+    shellPull: 900,                // pull on shells
+    implodeRadius: 52,             // radius of the final implosion
+    implodePts: 26,                // points of the implosion
+    implodeKick: 1.2,              // knockback of the implosion
+  },
+
+  /* ======== TACTICAL ======== */
+  /* Twister */
+  twister: {
+    enabled: true, starter: false, price: null,
+    damage: 1, kick: 1,
+    ratingPower: 58, ratingBlast: 40, aiValue: 40, aiReach: 110,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 20,               // radius of the shell's own blast
+    blastPts: 6,                   // points at the centre of that blast
+    fuse: 3.4,                     // seconds the twister lives
+    crawlSpeed: 115,               // how fast it moves
+    carveInterval: .08,            // seconds between bites out of the ground
+    carveRadius: 13,               // size of each bite
+    reachX: 55,                    // sideways reach on tanks
+    reachY: 90,                    // vertical reach on tanks
+    liftForce: 1500,               // upward force on tanks
+    liftMaxSpeed: 340,             // highest upward speed it gives
+    suction: 4,                    // sideways pull towards its centre
+    dps: 24,                       // points per second to tanks inside
+  },
+
+  /* ======== CHAOS ======== */
+  /* Wild Card */
+  wild: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 90, ratingBlast: 30, aiValue: 50, aiReach: 110,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 5,
+    blastRadius: 28,               // radius of the shell's own blast
+    blastPts: 10,                  // points at the centre of that blast
+    lifetime: 3.4,                 // seconds before it goes off on its own
+    bounces: 3,                    // bounces before it erupts
+    bounciness: .55,               // bounce strength
+    weapons: 3,                    // random weapons released
+    firstDelay: .1,                // seconds before the first
+    delayStep: .16,                // seconds between them
+    scatterX: 38,                  // aim scatter at the enemy, sideways (+/-)
+    scatterY: 12,                  // aim scatter at the enemy, vertical (+/-)
+    beamSpeed: 600,                // speed used when it picks a beam weapon
+    flightTimeMin: .55,            // shortest flight time of a thrown weapon (seconds)
+    flightTimeMax: 1.5,            // longest flight time
+    flightTimeDistance: 520,       // distance that gives a 1 second flight
+  },
+
+  /* ======== SKY ======== */
+  /* Starfall */
+  meteor: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 120, ratingBlast: 32, aiValue: 76, aiReach: 150,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 20,               // radius of the shell's own blast
+    blastPts: 6,                   // points at the centre of that blast
+    meteors: 14,                   // meteors
+    delayStep: .12,                // seconds between meteors
+    areaHalfWidth: 175,            // how wide the shower is (+/-)
+    areaShift: 90,                 // how far the shower is shifted back against its fall direction
+    fallVx: 190,                   // sideways speed of a meteor
+    fallVy: 560,                   // downward speed of a meteor
+    meteorGravity: .25,            // gravity on meteors
+    meteorWind: 0,                 // wind effect on meteors
+    meteorHitRadius: 4,            // hit radius of a meteor
+    meteorRadius: 32,              // blast radius of each meteor
+    meteorPts: 24,                 // points of each meteor
+  },
+  /* Orbital Strike */
+  orbital: {
+    enabled: true, starter: false, price: null,
+    damage: 1, kick: 1,
+    ratingPower: 82, ratingBlast: 26, aiValue: 70, aiReach: 60,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 6,                // radius of the shell's own blast
+    blastPts: 0,                   // points at the centre of that blast
+    delay: 1.3,                    // seconds between the mark and the beam
+    beamHalfWidth: 15,             // half the width of the beam
+    beamDepth: 85,                 // how far below the surface it cuts
+    hitRange: 46,                  // tanks this close (sideways) are hit
+    hitPts: 82,                    // points at the centre of the beam
+    hitFalloff: 56,                // distance at which the points fall to zero
+    hitLift: 260,                  // upward speed given to the tank
+    duration: 1.9,                 // seconds the effect lasts
+  },
+
+  /* ======== TRAP ======== */
+  /* Quicksand */
+  quicksand: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 12, ratingBlast: 72, aiValue: 30, aiReach: 72,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 4,
+    blastRadius: 0,                // radius of a blast (none by default)
+    blastPts: 0,                   // points of that blast
+    zoneRadius: 72,                // radius of the pit
+    zoneVolleys: 3,                // volleys the pit lasts (2 turns each)
+    entryPts: 12,                  // points when a tank falls in
+    sinkPts: 8,                    // points the first time it sinks at the start of its turn
+    sinkPtsPerTurn: 4,             // extra points for every turn already stuck
+  },
+  /* Glue Bomb */
+  glue: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 10, ratingBlast: 56, aiValue: 28, aiReach: 60,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 4,
+    blastRadius: 0,                // radius of a blast (none by default)
+    blastPts: 0,                   // points of that blast
+    zoneRadius: 56,                // radius of the glue patch
+    zoneVolleys: 3,                // volleys the glue lasts (2 turns each)
+    entryPts: 10,                  // points when a tank is caught
+  },
+
+  /* ======== TERRAIN ======== */
+  /* Digger */
+  digger: {
+    enabled: true, starter: true, price: null,
+    damage: 1, kick: 1,
+    ratingPower: 0, ratingBlast: 40, aiValue: 34, aiReach: 36,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3.4,
+    blastRadius: 0,                // radius of a blast (none by default)
+    blastPts: 0,                   // points of that blast
+    snapRange: 42,                 // a landing this close (sideways) to a tank shifts the shaft right under it
+    snapHeight: 60,                // ...and within this height of it
+    depth: 210,                    // depth of the shaft
+    digSpeed: 380,                 // digging speed
+    shaftRadius: 22,               // radius of the shaft
+  },
+  /* Mountain */
+  mountain: {
+    enabled: true, starter: true, price: null,
+    damage: 1, kick: 1,
+    ratingPower: 28, ratingBlast: 120, aiValue: 34, aiReach: 90,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 5,
+    blastRadius: 0,                // radius of a blast (none by default)
+    blastPts: 0,                   // points of that blast
+    snapRange: 170,                // a landing this close to an enemy tank rises right under it
+    halfWidth: 150,                // half the width of the mountain
+    height: 165,                   // height of the mountain
+    heightRandom: 25,              // random extra height (0 to this)
+    buryPts: 28,                   // points for burying a tank
+    riseTime: .85,                 // seconds it takes to rise
+  },
+  /* Mountain Remover */
+  remover: {
+    enabled: true, starter: false, price: null,
+    damage: 1, kick: 1,
+    ratingPower: 0, ratingBlast: 130, aiValue: 34, aiReach: 70,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 4,
+    blastRadius: 0,                // radius of a blast (none by default)
+    blastPts: 0,                   // points of that blast
+    reach: 260,                    // how far either side it slices
+    sweepSpeed: 760,               // speed the cut spreads
+    cutOffset: 14,                 // how far below the impact height it cuts
+  },
+
+  /* ======== PAINT ======== */
+  /* Bouncy Paint */
+  bpaint: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 0, ratingBlast: 62, aiValue: 12, aiReach: 50,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 4,
+    blastRadius: 0,                // radius of a blast (none by default)
+    blastPts: 0,                   // points of that blast
+    splatRadius: 62,               // radius of the paint patch
+  },
+  /* Springer Shell */
+  springer: {
+    enabled: true, starter: true, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 36, ratingBlast: 36, aiValue: 34, aiReach: 48,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 36,               // radius of the shell's own blast
+    blastPts: 36,                  // points at the centre of that blast
+    splatRadius: 54,               // radius of the paint patch
+  },
+  /* Pogo Bomb */
+  pogo: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 60, ratingBlast: 36, aiValue: 40, aiReach: 64,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 36,               // radius of the shell's own blast (used as the default)
+    blastPts: 28,                  // points at the centre of that blast
+    hops: 3,                       // hops before the final blast
+    hopRadius: 20,                 // blast radius of each hop on ground
+    hopPts: 14,                    // points of each hop on ground
+    hopSplat: 40,                  // paint patch of each hop
+    tankHitRadius: 30,             // blast radius when it hits a tank (it keeps hopping)
+    tankHitPts: 26,                // points when it hits a tank
+    finalRadius: 38,               // radius of the last blast
+    finalPts: 30,                  // points of the last blast
+    finalSplat: 46,                // paint patch of the last blast
+    hopLift: 300,                  // upward speed of each hop
+    hopLiftRandom: 60,             // random extra upward speed (0 to this)
+    hopSpeedKeep: .55,             // share of sideways speed kept after each hop
+  },
+  /* Rubber Cluster */
+  rubber: {
+    enabled: true, starter: false, price: null,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 70, ratingBlast: 30, aiValue: 46, aiReach: 90,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 30,               // radius of the shell's own blast
+    blastPts: 14,                  // points at the centre of that blast
+    bomblets: 5,                   // bomblets released at the top of the arc
+    bombletSpread: 46,             // sideways speed between neighbouring bomblets
+    inheritVx: .97,                // share of the shell's sideways speed kept
+    inheritVy: .9,                 // share of the shell's vertical speed kept
+    vyRandom: 30,                  // random vertical speed (+/-)
+    bombletRadius: 26,             // blast radius of each bomblet
+    bombletPts: 16,                // points of each bomblet
+    splatRadius: 32,               // paint patch left by each bomblet
+  },
+};
+
+/* =====================================================================
+   ENGINE: applies the numbers above. No need to edit below this line.
+   def() in weapons/core.js calls applyWeaponCfg() for every weapon as it is defined;
+   weapon code reads the numbers as WP.<id>; world.js reads the multipliers back through wtune().
+   ===================================================================== */
+const WTUNE = {};                       // effective { damage, radius, kick } per weapon id
+const WT1 = { damage: 1, radius: 1, kick: 1 };
+const NO_RADIUS = new Set(['rampart', 'riser', 'dome', 'digger', 'mountain', 'remover', 'mud', 'rail', 'orbital', 'twister']);   // area is built inside the weapon's own code: the radius multiplier is ignored
+const _wSeen = new Set(), _cSeen = new Set();
+const _WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+/** fills {key}, {key:word}, {key:Word}, {key:times} and {list.length:Word} in a description from the weapon's numbers */
+function fmtDesc(s, c) {
+  return s.replace(/\{([\w.]+)(?::(\w+))?\}/g, (m, path, f) => {
+    let v = c; for (const k of path.split('.')) v = v == null ? v : v[k];
+    if (v == null) return m;
+    if (f === 'times') return v === 1 ? 'once' : v === 2 ? 'twice' : v + ' times';
+    if (f === 'word' || f === 'Word') { const w = Number.isInteger(v) && v >= 0 && v < _WORDS.length ? _WORDS[v] : String(v); return f === 'Word' ? w[0].toUpperCase() + w.slice(1) : w; }
+    return String(v);
+  });
+}
+function applyWeaponCfg(o) {            // returns false when the weapon is switched off
+  _wSeen.add(o.id); _cSeen.add(o.cat);
+  if (!WEAPON_CFG[o.id]) console.error('[weapon-config] no entry for weapon "' + o.id + '": add one to WEAPON_CFG');
+  const c = WEAPON_CFG[o.id] || {}, k = CATEGORY_CFG[o.cat] || {};
+  if (c.enabled === false) return false;
+  const num = v => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : 1;
+  const m = key => num(c[key]) * num(k[key]) * num(WEAPON_GLOBAL[key]);
+  const e = { damage: m('damage'), radius: NO_RADIUS.has(o.id) ? 1 : m('radius'), kick: m('kick') };
+  WTUNE[o.id] = e; WP[o.id] = c;
+  o.starter = c.starter === true;
+  o.price = (typeof c.price === 'number' && c.price >= 0) ? Math.round(c.price) : null;
+  const r1 = v => Math.round(v * 10) / 10;
+  o.pts = Math.round(c.ratingPower * e.damage); o.rad = Math.round(c.ratingBlast * e.radius);
+  o.ai = Object.assign({}, o.ai, { val: r1(c.aiValue * e.damage), aoe: c.aiReach > 0 ? Math.max(1, r1(c.aiReach * e.radius)) : 0 });
+  o.flight = { g: c.gravity !== undefined ? c.gravity : 1, w: c.wind !== undefined ? c.wind : 1, s: c.speed !== undefined ? c.speed : 1 };
+  if (typeof o.desc === 'string') o.desc = fmtDesc(o.desc, c);
+  return true;
+}
+/** multiplier for a weapon: cid if given, otherwise the last weapon the owner fired */
+function wtune(owner, cid, key) { const e = WTUNE[cid || (owner && owner.cid)]; return e ? e[key] : 1; }
+addEventListener('load', () => {        // typo guard: tell the developer about ids that match no weapon
+  for (const id in WEAPON_CFG) if (!_wSeen.has(id)) console.warn('[weapon-config] WEAPON_CFG has an unknown weapon id: ' + id);
+  for (const c in CATEGORY_CFG) if (!_cSeen.has(c)) console.warn('[weapon-config] CATEGORY_CFG has an unknown category: ' + c);
+});

@@ -1,6 +1,43 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>
+/* SITELOCK: the game only runs on CrazyGames (plus localhost for testing and the sites listed in EXTRA below). On any other site it stops and shows a short message.
+   CrazyGames' list of domains comes from their "Sitelock" docs; a domain matches itself and all its subdomains (so crazygames.com covers www., game-files., app. and so on). */
+var Sitelock = (function () {
+  var CG = ['crazygames.com', 'crazygames.fr', 'crazygames.co.id', 'crazygames.cz', 'crazygames.dk', 'crazygames.hu', 'crazygames.nl', 'crazygames.no', 'crazygames.pl', 'crazygames.com.br', 'crazygames.ro', 'crazygames.fi', 'crazygames.se', 'crazygames.ru', 'crazygames.com.ua', 'crazygames.at', 'crazygames.jp', 'crazygames.pt', 'crazygames.vn', 'crazygames.com.vn', 'crazygames.co.kr', '1001juegos.com'];
+  /* PLACEHOLDERS: other sites that may run the game. Replace the examples with your real domains (no https://, no path) or delete the lines you do not need. */
+  var EXTRA = [
+    'your-website.example',   // PLACEHOLDER: your own site, for example 'mygame.com'
+    'your-game.itch.zone'     // PLACEHOLDER: itch.io serves HTML5 games from *.itch.zone (use 'itch.zone' to allow all of it)
+  ];
+  var DEV = ['localhost', '127.0.0.1', '::1', '[::1]'];   // your own testing
+  var GAME_URL = 'https://www.crazygames.com/';           // PLACEHOLDER: link in the message; put your game's CrazyGames page here once it is live
+  function inList(h, list) { h = (h || '').toLowerCase(); for (var i = 0; i < list.length; i++) { var d = list[i]; if (h === d || h.slice(-(d.length + 1)) === '.' + d) return true; } return false; }
+  function hostOf(u) { try { return new URL(u).hostname; } catch (e) { return ''; } }
+  var h = location.hostname, ok = inList(h, CG) || inList(h, EXTRA) || inList(h, DEV);
+  if (!ok && window.top !== window) {   // framed by the CrazyGames portal or app (their page is the parent, which cannot be faked by another site)
+    var parent = ''; try { parent = location.ancestorOrigins && location.ancestorOrigins.length ? hostOf(location.ancestorOrigins[0]) : hostOf(document.referrer); } catch (e) { }
+    ok = inList(parent, CG);
+  }
+  var S = { ok: ok };
+  if (!ok) {
+    try { window.stop(); } catch (e) { }   // nothing after this line is loaded or run
+    document.documentElement.innerHTML = '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tank Terraformers</title></head>' +
+      '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#04040c;color:#e8eeff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center">' +
+      '<div style="padding:24px"><p style="font-size:22px;margin:0 0 18px">This game can only be played on CrazyGames.</p>' +
+      '<a href="' + GAME_URL + '" target="_blank" rel="noopener" style="display:inline-block;padding:12px 26px;border-radius:10px;background:#4ad8ff;color:#001a2e;font-weight:700;text-decoration:none">Play Tank Terraformers on CrazyGames</a></div></body>';
+  }
+  return S;
+})();
+</script>
+<style>
+#loading{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#04040c;opacity:1;transition:opacity .3s ease;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#loading.ld-out{opacity:0;pointer-events:none}
+#loading .ld-bar{width:min(72vw,440px);height:14px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}
+#loading .ld-bar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#4ad8ff,#ff9a4a)}
+#loading .ld-pct{color:#cfe7ff;font-size:22px;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+</style>
 <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 <title>Tank Terraformers</title>
 <link rel="stylesheet" href="css/base.css">
@@ -12,8 +49,38 @@
 <link rel="stylesheet" href="css/tutorial.css">
 <link rel="stylesheet" href="css/perf-monitor.css">
 <link rel="stylesheet" href="css/tank-picker.css">
+<link rel="stylesheet" href="css/phone.css">
 </head>
 <body>
+<div id="loading" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="ld-bar"><i id="ldFill"></i></div><div class="ld-pct" id="ldPct">0%</div></div>
+<script>
+/* Loading screen: covers the game until everything is ready (scripts, fonts, CrazyGames SDK + save, first drawn frame). boot.js drives it with Loading.set(percent). */
+var Loading = (function () {
+  var el = document.getElementById('loading'), fill = document.getElementById('ldFill'), pct = document.getElementById('ldPct');
+  if (!el) return { on: false, set: function () { }, s: function () { }, frames: function () { return Promise.resolve(); }, done: function () { return Promise.resolve(); } };   // page was replaced (sitelock)
+  var L = { on: true, n: 37, i: 0, shown: 0, target: 0, room: 0, tm: 0 };
+  function paint() { var v = Math.min(100, Math.floor(L.shown + 0.0001)); fill.style.width = L.shown + '%'; pct.textContent = v + '%'; el.setAttribute('aria-valuenow', v); }
+  function tick() {   // the bar glides to its target and creeps a little while a slow step (the SDK) is running, so it never looks frozen
+    var cap = Math.min(99, L.target + L.room);
+    if (L.shown < L.target) L.shown = Math.min(L.target, L.shown + Math.max(.35, (L.target - L.shown) * .18));
+    else if (L.shown < cap) L.shown += (cap - L.shown) * .004;
+    paint();
+  }
+  L.tm = setInterval(tick, 40);
+  L.set = function (t, room) { if (t > L.target) L.target = Math.min(100, t); L.room = room || 0; };
+  L.s = function () { L.i++; L.set(Math.round(3 + 52 * Math.min(1, L.i / L.n))); };   // one more script is in: 3% to 55%
+  L.frames = function (k) { return new Promise(function (res) { var left = k, t = setTimeout(res, 150); (function f() { if (--left <= 0) { clearTimeout(t); res(); } else requestAnimationFrame(f); })(); }); };
+  L.done = function () {   // 100%, a short moment to show it, then fade out and remove
+    return new Promise(function (res) {
+      if (!L.on) return res();
+      L.set(100); var t0 = Date.now();
+      (function wait() { if (L.shown < 99.5 && Date.now() - t0 < 700) return setTimeout(wait, 40); L.shown = 100; paint(); clearInterval(L.tm); el.classList.add('ld-out'); setTimeout(function () { L.on = false; el.remove(); res(); }, 320); })();
+    });
+  };
+  setTimeout(function () { if (L.on) L.done(); }, 30000);   // safety net: never keep the loading screen up forever
+  return L;
+})();
+</script>
 <div id="rotate">Please rotate your device to landscape to play Tank Terraformers.</div>
 <div id="wrap"><div id="stage">
   <canvas id="cv" width="1280" height="720"></canvas>
@@ -40,15 +107,19 @@
     </div>
     <button id="fireMini">FIRE</button>
   </div>
-  <div id="topbtns" class="off"><button id="btnAuto2" title="Auto-aim (Q)" aria-label="Auto-aim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.6" class="f"/></svg></button><button id="btnHud" title="Hide / show the controls (H)" aria-label="Hide or show HUD"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="btnPause" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" class="f"/><rect x="14" y="5" width="4" height="14" rx="1.5" class="f"/></svg></button><button id="btnRapid" class="off" title="Rapid fire (R)" aria-label="Rapid fire"><svg viewBox="0 0 24 24"><path class="f" d="M4 5l8 7-8 7z"/><path class="f" d="M12 5l8 7-8 7z"/></svg></button><button id="btnPracHelp" class="off" title="Practice guide" aria-label="Practice guide" style="font-weight:900;color:#fff">?</button><button id="btnNewMap" class="off" title="New map" aria-label="New map"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg></button></div>
+  <div id="topbtns" class="off"><button id="btnAuto2" title="Auto-aim (Q)" aria-label="Auto-aim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.6" class="f"/></svg></button><button id="btnHud" title="Hide / show the controls (H)" aria-label="Hide or show HUD"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="btnPause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" class="f"/><rect x="14" y="5" width="4" height="14" rx="1.5" class="f"/></svg></button><button id="btnRapid" class="off" title="Rapid fire (R)" aria-label="Rapid fire"><svg viewBox="0 0 24 24"><path class="f" d="M4 5l8 7-8 7z"/><path class="f" d="M12 5l8 7-8 7z"/></svg></button><button id="btnPracHelp" class="off" title="Practice guide" aria-label="Practice guide" style="font-weight:900;color:#fff">?</button><button id="btnNewMap" class="off" title="New map" aria-label="New map"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg></button></div>
   <div id="banner"></div>
 
   <section id="title" class="screen">
+  <div class="frame">
     <div class="coinbadge" style="left:84px;top:34px"><u class="coin"></u><span id="coinTxt">0</span><small id="rankTxt"></small></div>
     <div class="logo">TANK<span>TERRAFORMERS</span></div>
     <p class="tag">Two tanks, one hill, forty-six weapons. Draft your arsenal, read the wind, and reshape the battlefield one crater at a time.</p>
     <div class="menu">
-      <button class="big" id="btnPlay"><span class="ic">▶</span><span id="playTxt">PLAY</span></button>
+      <div class="playrow">
+        <button class="big" id="btnPlay"><span class="ic">▶</span><span id="playTxt">PLAY</span></button>
+        <button class="big quick" id="btnQuick" title="Skips the weapon draft: weapons are picked for you and the battle starts right away"><span class="ic">⚡</span>QUICK PLAY</button>
+      </div>
       <div class="mgrid">
         <button class="tile" id="btnShop"><span class="ic">🛒</span>SHOP</button>
         <button class="tile" id="btnTut"><span class="ic">🎯</span>TUTORIAL</button>
@@ -71,9 +142,11 @@
       <div class="field"><label>TERRAIN</label><div class="chips" id="chTerr"></div></div>
       <div class="field" id="fVol"><label>VOLLEYS EACH</label><div class="chips" id="chVol"></div></div>
     </div>
+  </div>
   </section>
 
   <section id="shop" class="screen off">
+  <div class="frame">
     <header><h2>WEAPON DRAFT</h2><div id="shopStatus"></div></header>
     <div id="shopBody">
       <aside class="panel"><h3><span id="myTitle">YOUR ARSENAL</span> <span id="myCnt"></span></h3><div class="slots" id="mySlots"></div><div class="tipbar" id="tipDraft" title="Click for another tip"></div></aside>
@@ -81,6 +154,7 @@
       <aside class="panel"><div id="info"></div><h3 style="margin-top:6px"><span id="opTitle">OPPONENT</span> <span id="opCnt"></span></h3><div class="slots" id="opSlots"></div></aside>
     </div>
     <footer><button id="btnShopBack">◀ Back</button><button id="btnAuto">Auto-fill my picks</button><button id="btnAutoAll" class="off">Auto-fill all</button><button class="big" id="btnStart" disabled>START BATTLE</button></footer>
+  </div>
   </section>
 
   <section id="result" class="screen modal off">
@@ -95,28 +169,30 @@
   </section>
 
   <section id="store" class="screen off">
+  <div class="frame">
     <header><h2>SHOP</h2><div id="storeSub"></div></header>
     <div id="storeTabs"><button class="chip on" data-tab="weapons">Weapons</button><button class="chip" data-tab="paint">Tank paint</button><button class="chip" data-tab="tanks">Tank models</button></div>
     <div class="coinbadge" id="storeBal" style="right:36px;top:26px"><u class="coin"></u><span id="storeCoin">0</span></div>
     <div id="sgrid"></div>
     <div id="storeInfo">Hover a weapon for details. Bought weapons unlock permanently for your drafts.</div>
-    <footer><button id="btnRestock">New stock · 50</button><button class="big" id="btnStoreBack">BACK</button></footer>
+    <footer><button id="btnRestock">New stock · 50</button><button id="btnRestockAd" class="adbtn" style="display:none">▶ Free stock (ad)</button><button class="big" id="btnStoreBack">BACK</button></footer>
+  </div>
   </section>
 
   <section id="help" class="screen modal off">
     <div class="panel card" style="width:860px">
       <h2>How to play</h2>
       <div class="help">
-        <p><h3>THE GOAL</h3>Score the most points over all volleys. There are no hit points: every blast scores based on weapon and how close it lands to the enemy tank. Use every weapon in your arsenal; each is single-use.</p>
-        <p><h3>DRAFT</h3>You and the opponent take turns picking weapons from the shared pool. Picks are unique, so grab the good ones first.</p>
-        <p><h3>P v P MODE</h3>Switch OPPONENT to P v P on the title screen to play a friend on the same device, fully offline. You alternate picks in the draft, then take turns firing with the same controls. Friendly matches do not earn coins.</p>
-        <p><h3>PRACTICE MODE</h3>Pick Practice as the opponent to test any weapon you have unlocked, as often as you like, against a target dummy. Press ⏩ (or R) for rapid fire: the game keeps its normal speed, but you can fire again without waiting for the last shot to land. The ↺ button builds a new map. No coins are earned.</p>
-        <p><h3>AIMING</h3><kbd>←</kbd><kbd>→</kbd> rotate the barrel a full 360° (you can aim down too), <kbd>↑</kbd><kbd>↓</kbd> set power. Hold <kbd>Shift</kbd> for fine control. Or drag with mouse/touch from near your tank. Fire with <kbd>Space</kbd>.</p>
-        <p><h3>MOVING</h3>Hold <kbd>A</kbd> / <kbd>D</kbd> to drive your tank. Driving burns fuel, and your fuel refills every turn.</p>
-        <p><h3>WEAPONS</h3>Click a card or press <kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>. <kbd>Tab</kbd> cycles. Hover cards for details.</p>
-        <p><h3>THE WORLD</h3>Terrain is fully destructible and shields blasts. Wind pushes shells (not lasers). Tanks that get buried dig themselves out at the next turn.</p>
-        <p><h3>TRAPS, PAINT &amp; TERRAIN</h3>Quicksand and Glue leave patches that trap tanks (they cannot move) for a few volleys. Bouncy Paint coats the ground: shells ricochet and tanks bounce. Mountain builds a peak (land it near the enemy and it rises under them to bury them), Mountain Remover shaves everything above its impact height, Digger drills a deep shaft.</p>
-        <p><h3>TANKS &amp; PAINT</h3>Pick a tank model and colour on the title screen. Buy more models (each with a perk) and paint finishes in the SHOP.</p>
+        <div class="hp"><h3>THE GOAL</h3>Score the most points over all volleys. There are no hit points: every blast scores based on weapon and how close it lands to the enemy tank. Use every weapon in your arsenal; each is single-use.</div>
+        <div class="hp"><h3>DRAFT</h3>You and the opponent take turns picking weapons from the shared pool. Picks are unique, so grab the good ones first.</div>
+        <div class="hp"><h3>P v P MODE</h3>Switch OPPONENT to P v P on the title screen to play a friend on the same device, fully offline. You alternate picks in the draft, then take turns firing with the same controls. Friendly matches do not earn coins.</div>
+        <div class="hp"><h3>PRACTICE MODE</h3>Pick Practice as the opponent to test any weapon you have unlocked, as often as you like, against a target dummy. Press ⏩ (or R) for rapid fire: the game keeps its normal speed, but you can fire again without waiting for the last shot to land. The ↺ button builds a new map. No coins are earned.</div>
+        <div class="hp"><h3>AIMING</h3><kbd>←</kbd><kbd>→</kbd> rotate the barrel a full 360° (you can aim down too), <kbd>↑</kbd><kbd>↓</kbd> set power. Hold <kbd>Shift</kbd> for fine control. Or drag with mouse/touch from near your tank. Fire with <kbd>Space</kbd>.</div>
+        <div class="hp"><h3>MOVING &amp; PAUSE</h3>Hold <kbd>A</kbd> / <kbd>D</kbd> to drive your tank. Driving burns fuel, and your fuel refills every turn. Press <kbd>P</kbd> to pause.</div>
+        <div class="hp"><h3>WEAPONS</h3>Click a card or press <kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>. <kbd>Tab</kbd> cycles. Hover cards for details.</div>
+        <div class="hp"><h3>THE WORLD</h3>Terrain is fully destructible and shields blasts. Wind pushes shells (not lasers). Tanks that get buried dig themselves out at the next turn.</div>
+        <div class="hp"><h3>TRAPS, PAINT &amp; TERRAIN</h3>Quicksand and Glue leave patches that trap tanks (they cannot move) for a few volleys. Bouncy Paint coats the ground: shells ricochet and tanks bounce. Mountain builds a peak (land it near the enemy and it rises under them to bury them), Mountain Remover shaves everything above its impact height, Digger drills a deep shaft.</div>
+        <div class="hp"><h3>TANKS &amp; PAINT</h3>Pick a tank model and colour on the title screen. Buy more models (each with a perk) and paint finishes in the SHOP.</div>
       </div>
       <div class="btns2"><button class="big" id="btnHelpClose" style="font-size:18px;padding:12px 30px">GOT IT</button></div>
     </div>
@@ -125,7 +201,7 @@
   <section id="pause" class="screen modal off">
     <div class="panel card" style="width:420px"><h2>Paused</h2>
       <div class="tipbar" id="tipPause" title="Click for another tip"></div>
-      <div class="btns2" style="flex-direction:column;align-items:stretch;margin-top:14px"><button class="big" id="btnResume" style="font-size:18px">RESUME</button><button id="btnPauseSet">Settings</button><button id="btnQuit">Quit to menu</button></div></div>
+      <div class="btns2" style="flex-direction:column;align-items:stretch;margin-top:14px"><button class="big" id="btnResume" style="font-size:18px">RESUME (P)</button><button id="btnPauseSet">Settings</button><button id="btnQuit">Quit to menu</button></div></div>
   </section>
 
   <section id="settings" class="screen modal off">
@@ -141,6 +217,7 @@
       <div class="btns2" style="margin-top:20px"><button class="big" id="btnSetBack" style="font-size:18px">DONE</button><button id="btnSetQuit">Quit to menu</button></div></div>
   </section>
 
+  <div id="adwait"><div class="spin"></div><div id="adwaitTxt">Loading ad…</div></div>
   <div id="tip"></div>
   <div id="coach" class="off"><div id="coachHole"></div>
     <div id="coachCard"><div class="cn" id="coachN"></div><h3 id="coachT"></h3><p id="coachP"></p>
@@ -148,40 +225,41 @@
 </div></div>
 
 <!-- Load order matters: keep this order -->
-<script src="js/config.js"></script>
-<script src="js/core/utils.js"></script>
-<script src="js/core/audio.js"></script>
-<script src="js/world/terrain.js"></script>
-<script src="js/world/fx.js"></script>
-<script src="js/world/shots.js"></script>
-<script src="js/world/props.js"></script>
-<script src="js/world/tank-paint.js"></script>
-<script src="js/world/world.js"></script>
-<script src="js/weapons/core.js"></script>
-<script src="js/weapons/blast-bounce-smart.js"></script>
-<script src="js/weapons/spread.js"></script>
-<script src="js/weapons/terrain-utility.js"></script>
-<script src="js/weapons/fire-energy.js"></script>
-<script src="js/weapons/tactical-sky.js"></script>
-<script src="js/weapons/traps-paint.js"></script>
-<script src="js/ai/ai.js"></script>
-<script src="js/ui/icons.js"></script>
-<script src="js/data/settings.js"></script>
-<script src="js/data/tanks.js"></script>
-<script src="js/data/save.js"></script>
-<script src="js/ui/store.js"></script>
-<script src="js/ui/tutorial.js"></script>
-<script src="js/ui/stage.js"></script>
-<script src="js/ui/performance.js"></script>
-<script src="js/ui/perf-monitor.js"></script>
-<script src="js/ui/title.js"></script>
-<script src="js/ui/draft.js"></script>
-<script src="js/game/match.js"></script>
-<script src="js/game/results.js"></script>
-<script src="js/ui/hud.js"></script>
-<script src="js/ui/input.js"></script>
-<script src="js/ui/pause-settings.js"></script>
-<script src="js/ui/aim-overlay.js"></script>
-<script src="js/game/loop.js"></script>
-<script src="js/boot.js"></script>
+<script src="js/game-config.js" onload="Loading.s()"></script>
+<script src="js/core/utils.js" onload="Loading.s()"></script>
+<script src="js/core/audio.js" onload="Loading.s()"></script>
+<script src="js/world/terrain.js" onload="Loading.s()"></script>
+<script src="js/world/fx.js" onload="Loading.s()"></script>
+<script src="js/world/shots.js" onload="Loading.s()"></script>
+<script src="js/world/props.js" onload="Loading.s()"></script>
+<script src="js/world/tank-paint.js" onload="Loading.s()"></script>
+<script src="js/world/world.js" onload="Loading.s()"></script>
+<script src="js/weapon-config.js" onload="Loading.s()"></script>
+<script src="js/weapons/core.js" onload="Loading.s()"></script>
+<script src="js/weapons/blast-bounce-smart.js" onload="Loading.s()"></script>
+<script src="js/weapons/spread.js" onload="Loading.s()"></script>
+<script src="js/weapons/terrain-utility.js" onload="Loading.s()"></script>
+<script src="js/weapons/fire-energy.js" onload="Loading.s()"></script>
+<script src="js/weapons/tactical-sky.js" onload="Loading.s()"></script>
+<script src="js/weapons/traps-paint.js" onload="Loading.s()"></script>
+<script src="js/ai/ai.js" onload="Loading.s()"></script>
+<script src="js/ui/icons.js" onload="Loading.s()"></script>
+<script src="js/data/settings.js" onload="Loading.s()"></script>
+<script src="js/data/tanks.js" onload="Loading.s()"></script>
+<script src="js/data/save.js" onload="Loading.s()"></script>
+<script src="js/ui/store.js" onload="Loading.s()"></script>
+<script src="js/ui/tutorial.js" onload="Loading.s()"></script>
+<script src="js/ui/stage.js" onload="Loading.s()"></script>
+<script src="js/ui/performance.js" onload="Loading.s()"></script>
+<script src="js/ui/perf-monitor.js" onload="Loading.s()"></script>
+<script src="js/ui/title.js" onload="Loading.s()"></script>
+<script src="js/ui/draft.js" onload="Loading.s()"></script>
+<script src="js/game/match.js" onload="Loading.s()"></script>
+<script src="js/game/results.js" onload="Loading.s()"></script>
+<script src="js/ui/hud.js" onload="Loading.s()"></script>
+<script src="js/ui/input.js" onload="Loading.s()"></script>
+<script src="js/ui/pause-settings.js" onload="Loading.s()"></script>
+<script src="js/ui/aim-overlay.js" onload="Loading.s()"></script>
+<script src="js/game/loop.js" onload="Loading.s()"></script>
+<script src="js/boot.js" onload="Loading.s()"></script>
 </body></html>

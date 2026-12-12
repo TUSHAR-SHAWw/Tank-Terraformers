@@ -93,3 +93,12 @@
 #fireMini:hover{background:rgba(255,90,60,.55)}
 #fireMini:disabled{opacity:.3}
 #hud.nohud #fireMini{display:block}
+
+/* ---- responsive HUD: every part scales by --u from the edge it is attached to, and stays inside the centred frame on ultrawide windows ---- */
+#topbar{right:auto;width:calc(100%/var(--hu));padding-left:calc(16px + var(--gx)*1px);padding-right:calc(16px + var(--gx)*1px);scale:var(--hu);transform-origin:0 0}
+#bottom{right:auto;width:calc(100%/var(--hu));padding-left:calc(16px + var(--gx)*1px);padding-right:calc(16px + var(--gx)*1px);scale:var(--hu);transform-origin:0 100%}
+#zoomctl{right:calc((16px + var(--gx)*1px)*var(--hu));top:calc(108px*var(--hu));scale:var(--hu);transform-origin:100% 0}
+#topbtns{left:calc((16px + var(--gx)*1px)*var(--hu));top:calc(108px*var(--hu));scale:var(--hu);transform-origin:0 0}
+#banner{top:calc(150px*var(--hu));scale:var(--hu);transform-origin:50% 0}
+#fireMini{right:calc((24px + var(--gx)*1px)*var(--hu));bottom:calc(28px*var(--hu));scale:var(--hu);transform-origin:100% 100%}
+#tip{scale:var(--u);transform-origin:0 0}
