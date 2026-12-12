@@ -22,7 +22,7 @@ function buildTitle() {
   $('#diffBlurb').textContent = AI_LEVELS[Cfg.diff].blurb;
   chips($('#chWind'), WIND_OPTS, () => Cfg.wind, v => Cfg.wind = v);
   chips($('#chTerr'), TERR_OPTS, () => Cfg.terr, v => Cfg.terr = v);
-  chips($('#chVol'), [[5, '5'], [10, '10'], [15, '15']], () => Cfg.vol, v => Cfg.vol = v);
+  chips($('#chVol'), TUNE.match.volleyOptions.map(v => [v, '' + v]), () => Cfg.vol, v => Cfg.vol = v);
   buildP2(); modeUI();
 }
 /** offline 2-player: Player 2 name / paint / tank (shares this device and this save) */
@@ -39,7 +39,7 @@ function buildP2() {
 }
 function modeUI() {
   const m = Cfg.mode, pv = m === 'pvp', pr = m === 'practice';
-  $('#oppBot').classList.toggle('off', m !== 'ai'); $('#oppP2').classList.toggle('off', !pv); $('#oppPr').classList.toggle('off', !pr); $('#fVol').classList.toggle('off', pr);
+  $('#btnQuick').classList.toggle('off', m !== 'ai'); $('#oppBot').classList.toggle('off', m !== 'ai'); $('#oppP2').classList.toggle('off', !pv); $('#oppPr').classList.toggle('off', !pr); $('#fVol').classList.toggle('off', pr);
   $('#lblOpp').textContent = pv ? 'PLAYER 2' : pr ? 'PRACTICE' : 'OPPONENT'; $('#lblName').textContent = pv ? 'PLAYER 1 NAME' : 'YOUR NAME'; $('#lblTank').textContent = pv ? 'PLAYER 1 TANK' : 'YOUR TANK';
   $('#playTxt').textContent = pv ? 'PLAY · P v P' : pr ? 'PRACTICE' : 'PLAY';
   $('#p2Blurb').textContent = 'Same device, taking turns. Offline, no coins earned.';
@@ -56,6 +56,6 @@ function demoUpdate(dt) {
   const t = World.tanks[G.demoN % 2], e = World.enemyOf(t); World.digOut(t);
   setMuzzle(t); const s = solve(t.x, t.y, e, World.wind, 1); t.angle = s.angle + gauss() * 4; t.power = clamp(s.power + gauss() * 5, 20, 100);
   const pool = WEAPONS.filter(w => !w.self && !['dirtball', 'mud', 'rampart', 'tunneler'].includes(w.id));
-  pick(pool).fire(World, t, aimOf(t)); t.recoil = 1; SFX.shoot(t.power / 100);
+  const wp = pick(pool); t.sel = t.cid = World.cfgId = wp.id; wp.fire(World, t, aimOf(t)); t.recoil = 1; SFX.shoot(t.power / 100);
   G.demoT = 3.2;
 }

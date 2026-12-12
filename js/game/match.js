@@ -1,7 +1,7 @@
 'use strict';
 // match flow: start, turns, firing
 /* --------------------------------------------------------- match flow */
-function startMatch() {
+function startMatch(quick) {   // quick === true: skip the draft screen (QUICK PLAY button)
   stopEndFx(); if (Coach.on) coachEnd(false);
   SFX.init(); SFX.resume(); SFX.ui();
   const tut = G.tutorial; G.tutorial = false;     // the tutorial always runs against the bot
@@ -19,7 +19,9 @@ function startMatch() {
   G.over = false; G.fired = 0; G.cur = 0; G.aiBoost = 0; G.aiMiss = 0; G.st = 'shop'; G.paused = false;
   $('#title').classList.add('off'); $('#result').classList.add('off'); $('#hud').classList.add('off'); $('#topbtns').classList.add('off');
   if (G.practice) { startPractice(); return; }
-  Shop.open(); showStratTip('#tipDraft');
+  Shop.open();
+  if (quick === true && !tut && !G.pvp) { Shop.quick(); beginBattle(); return; }   // QUICK PLAY: one click from the title to the battle
+  showStratTip('#tipDraft');
   if (!Save.coachDraft && !G.pvp) setTimeout(() => { if (G.st === 'shop' && !Coach.on) coachStart(DRAFT_STEPS, 'coachDraft'); }, 500);
 }
 /** Practice: no draft, every unlocked weapon with unlimited ammo, a target dummy, no score limit */
@@ -58,7 +60,7 @@ function banner(text, sub, ms = 1400, color) {
 }
 function trapsAtTurnStart(me) {
   const zs = World.inZone('sand', me);
-  if (zs) { me.sandN = (me.sandN || 0) + 1; World.award(zs.owner, me, 8 + 4 * me.sandN); FX.text(me.x, me.y - 74, me.sandN >= 2 ? 'SINKING DEEPER' : 'STUCK IN QUICKSAND', '#e8c070', 22, 1.5); me.fuel = 0; }   // quicksand holds the tank completely still
+  if (zs) { me.sandN = (me.sandN || 0) + 1; { const Z = WP[zs.cid] || {}; World.award(zs.owner, me, (Z.sinkPts !== undefined ? Z.sinkPts : 8) + (Z.sinkPtsPerTurn !== undefined ? Z.sinkPtsPerTurn : 4) * me.sandN, false, zs.cid); } FX.text(me.x, me.y - 74, me.sandN >= 2 ? 'SINKING DEEPER' : 'STUCK IN QUICKSAND', '#e8c070', 22, 1.5); me.fuel = 0; }   // quicksand holds the tank completely still
   else me.sandN = 0;
   if (World.inZone('glue', me)) { me.fuel = 0; FX.text(me.x, me.y - 96, 'STUCK IN GLUE', '#fff0a0', 22, 1.5); }
 }
@@ -95,7 +97,7 @@ function fireNow() {
   if (!wp.self) SFX.shoot(me.power / 100);
   if (!wp.self) { const a0 = aimOf(me); FX.ring(a0.x, a0.y, 4, 26, .22, wp.color); for (let k = 0; k < 8; k++) FX.streak(a0.x, a0.y, Math.atan2(a0.dy, a0.dx) + rnd(-.35, .35), rnd(160, 420), rnd(.12, .25), 1.6, wp.color, 0); FX.shake = Math.max(FX.shake, 2 + me.power * .04); for (let k = 0; k < 5; k++) FX.smoke(a0.x + a0.dx * 8, a0.y + a0.dy * 8, 3, '#8a8494', .7, -20, a0.dx * 40); }
   const a = aimOf(me); if (!wp.self) { for (let k = 0; k < 6; k++) FX.spark(a.x, a.y, Math.atan2(a.dy, a.dx) + rnd(-.4, .4), rnd(60, 200), rnd(.1, .25), 2, '#ffe9a0'); }
-  World.curWid = wp.id; { const sk = (WSTY[wp.id] || {}).s; if (sk === 'rocket') SFX.whoosh(); else if (sk === 'nuke') SFX.rumble(); else if (sk === 'slug') SFX.zap(); }
+  World.curWid = wp.id; World.cfgId = me.cid = wp.id; { const sk = (WSTY[wp.id] || {}).s; if (sk === 'rocket') SFX.whoosh(); else if (sk === 'nuke') SFX.rumble(); else if (sk === 'slug') SFX.zap(); }
   wp.fire(World, me, a);
   if (!G.practice) buildTray();
 }

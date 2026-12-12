@@ -4,7 +4,7 @@
    TANK TERRAFORMERS — core: utils, audio, themes, destructible terrain
    ===================================================================== */
 let VW = 1280, VH = 720;   // world size in game units: set from the window by applyWorldSize() (ui/stage.js) before each new map
-const GRAV = TUNE.physics.gravity, SPEED = TUNE.physics.powerSpeed, WINDK = TUNE.physics.windForce;
+let GRAV = TUNE.physics.gravity, SPEED = TUNE.physics.powerSpeed, WINDK = TUNE.physics.windForce;   // let (not const) only so js/tuning-panel.js can change them live; harmless without it
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const rint = (a, b) => Math.floor(rnd(a, b + 1));

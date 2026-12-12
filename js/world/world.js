@@ -193,15 +193,15 @@ const World = {
       x: 0, y: 0, vx: 0, vy: 0, r: 3, g: 1, w: 1, t: 0, owner: null, color: '#ffe29a', trail: '#ffb347', size: 3.2,
       boom: { r: 36, pts: 30 }, dead: false, bounces: 0, trl: []
     }, o);
-    if (!p.wid) p.wid = this.curWid; p.px = p.x; p.py = p.y; this.projs.push(p); return p;
+    if (!p.wid) p.wid = this.curWid; if (!p.cid) p.cid = this.cfgId; p.px = p.x; p.py = p.y; this.projs.push(p); return p;
   },
   blob(o) {
     const b = Object.assign({ x: 0, y: 0, vx: 0, vy: 0, g: 1, life: 4, size: 3, color: '#ff8a2a', kind: 'fire', dps: 0, flow: true, bounce: 0, visc: .04, dir: Math.random() < .5 ? -1 : 1, ft: 0, owner: null, touch: 0, cd: 0, dead: false }, o);
-    b.max = b.life; this.blobs.push(b); return b;
+    b.max = b.life; if (!b.cid) b.cid = this.cfgId; this.blobs.push(b); return b;
   },
   after(sec, fn) { this.timers.push({ t: sec, fn }); },
   effect(e) { e.dead = false; this.effects.push(e); return e; },
-  dirt(x, y, r, owner, quiet) { T.addCircle(x, y, r); FX.dust(x, y, quiet ? 3 : 10, rgb(T.theme.d1), r * .6); if (!quiet) { FX.debris(x, y, 8, rgb(T.theme.d1), 160); SFX.thud(); } if (owner) this.entombCheck(owner); },
+  dirt(x, y, r, owner, quiet) { r *= wtune(owner, null, 'radius'); T.addCircle(x, y, r); FX.dust(x, y, quiet ? 3 : 10, rgb(T.theme.d1), r * .6); if (!quiet) { FX.debris(x, y, 8, rgb(T.theme.d1), 160); SFX.thud(); } if (owner) this.entombCheck(owner); },
   /** is this tank covered by terrain on all sides? */
   isBuried(tk) { const y = tk.y - 12; return T.solid(tk.x, y) && T.solid(tk.x, tk.y - 28) && T.solid(tk.x - 11, y) && T.solid(tk.x + 11, y); },
   /** an enemy tank buried under dirt is ENTOMBED: points now, and a crippled next turn while it digs out */
@@ -242,7 +242,7 @@ const World = {
 
   /* --------------------------------------------------------- explosions */
   explode(x, y, o) {
-    const r = o.r; if (o.owner) T.cause = o.owner;
+    const W = WTUNE[o.cid || (o.owner && o.owner.cid)] || WT1, B = TUNE.blast, r = o.r * W.radius; if (o.owner) T.cause = o.owner;   // W: this weapon's tuning (weapon-config.js)
     if (o.owner && !o.owner.impactSet && (o.r >= 10 || o.pts > 0)) { o.owner.impactSet = true; o.owner.impact = { x, y }; }
     if (!o.noCarve) { const cr = r * (o.carve === undefined ? 1 : o.carve); T.carve(x, y, cr); if (o.fx !== 'none') T.scorch(x, y, cr, o.fx || (r < 24 ? 'small' : 'std')); }
     if (o.fx !== 'none') FX.explosion(x, y, r, o.fx || (r < 24 ? 'small' : 'std'));
@@ -255,21 +255,21 @@ const World = {
         // terrain shielding
         let blocked = 0; const n = Math.max(1, Math.floor(d / 4));
         for (let i = 1; i < n; i++) if (T.solid(lerp(x, tk.x, i / n), lerp(y, cy, i / n))) blocked += 4;
-        const shield = clamp(1 - blocked / 55, .12, 1);
-        let frac = Math.pow(1 - d / reach, .8); if (o.direct === tk) frac = Math.max(frac, .85);
-        const pts = (o.pts || 0) * frac * shield * (d < tk.r * .8 ? 1.12 : 1);
-        if (pts > .4) { this.award(o.owner, tk, pts); if (o.owner && tk !== o.owner) o.owner.hitThisShot = true; }
-        const kick = (o.kick === undefined ? .5 : o.kick) * frac * shield * (tk.mdl ? tk.mdl.kick : 1) * (tk.inGlue ? .2 : 1);
+        const shield = clamp(1 - blocked / B.terrainShield, B.terrainShieldMin, 1);
+        let frac = Math.pow(1 - d / reach, B.falloffPower); if (o.direct === tk) frac = Math.max(frac, B.directHitMin);
+        const pts = (o.pts || 0) * frac * shield * (d < tk.r * B.pointBlankRange ? B.pointBlankBonus : 1);
+        if (pts > .4) { this.award(o.owner, tk, pts, false, o.cid); if (o.owner && tk !== o.owner) o.owner.hitThisShot = true; }
+        const kick = (o.kick === undefined ? B.defaultKick : o.kick) * W.kick * frac * shield * (tk.mdl ? tk.mdl.kick : 1) * (tk.inGlue ? .2 : 1);
         if (kick > .02 && r >= 14) {
-          const l = d || 1, kv = Math.min(520, kick * 300);
+          const l = d || 1, kv = Math.min(B.kickMax, kick * B.kickForce);
           tk.air = true; tk.vx += (tk.x - x) / l * kv * .7; tk.vy = Math.min(tk.vy, 0) - Math.abs(kv) * .5 - 60 * kick;
         }
       }
     }
     if (o.dirtFx) this.dirt(x, y, o.dirtFx);
   },
-  award(owner, tk, pts, cont) {
-    if (pts <= 0) return;
+  award(owner, tk, pts, cont, cid) {
+    pts *= wtune(owner, cid, 'damage'); if (pts <= 0) return;   // per-weapon damage multiplier (weapon-config.js)
     const hg = owner && tk !== owner && owner.y < tk.y - TUNE.score.highGroundHeight;            // high ground bonus from above
     if (hg) pts *= TUNE.score.highGroundBonus;
     if (owner && tk !== owner) pts *= (tk.mdl ? tk.mdl.armor : 1) * (owner.mdl ? owner.mdl.dealt : 1) * TUNE.score.damage;
@@ -288,7 +288,8 @@ const World = {
     owner.score += pts; owner.stats.dmg += pts; owner.turnPts += pts; owner.hitThisShot = true;
     if (!cont) { FX.text(tk.x, tk.y - 48, '+' + Math.round(pts) + (hg ? ' ▲' : ''), owner.color, pts >= 50 ? 32 : pts >= 25 ? 26 : 21); SFX.hit(pts >= 45); }
   },
-  awardDot(owner, tk, pts, dt) {
+  awardDot(owner, tk, pts, dt, cid) {
+    pts *= wtune(owner, cid, 'damage');
     if (tk.shield > 0) { pts = this.soak(tk, pts); if (pts <= 0) return; }
     if (owner && tk !== owner && owner.y < tk.y - TUNE.score.highGroundHeight) pts *= TUNE.score.highGroundBonus;
     if (owner && tk !== owner) pts *= (tk.mdl ? tk.mdl.armor : 1) * (owner.mdl ? owner.mdl.dealt : 1) * TUNE.score.damage;
@@ -348,10 +349,11 @@ const World = {
   /* --------------------------------------------------------- simulation */
   /* ------------------------------------------------ traps: quicksand & glue */
   addZone(kind, cx, r, owner) {
-    const z = { kind, cx: clamp(cx, 20, VW - 20), r, owner, life: 6, t: 0, base: new Int16Array(VW) }; this.zones.push(z);
+    r *= wtune(owner, this.cfgId, 'radius'); const Z = WP[this.cfgId] || {};   // Z: this trap's numbers (weapon-config.js)
+    const z = { kind, cx: clamp(cx, 20, VW - 20), r, owner, cid: this.cfgId, life: Z.zoneVolleys !== undefined ? Z.zoneVolleys * 2 : 6, t: 0, base: new Int16Array(VW) }; this.zones.push(z);
     { const sky = T.getSky(); for (let x = Math.max(0, (z.cx - r - 2) | 0); x <= Math.min(VW - 1, (z.cx + r + 2) | 0); x++) z.base[x] = sky[x]; }   // the surface this patch lies on
     for (const tk of this.tanks) if (!tk.air && Math.abs(tk.x - z.cx) < r) {
-      if (tk !== owner) this.award(owner, tk, kind === 'sand' ? 12 : 10);
+      if (tk !== owner) this.award(owner, tk, Z.entryPts !== undefined ? Z.entryPts : kind === 'sand' ? 12 : 10);
       FX.text(tk.x, tk.y - 74, kind === 'sand' ? 'QUICKSAND!' : 'GLUED!', kind === 'sand' ? '#e8c070' : '#fff0a0', 24, 1.4);
     }
     return z;
@@ -514,7 +516,7 @@ const World = {
     if (t.air) {
       t.vo = 0;
       if (t.jets > 0) { t.jets -= dt; if (Math.random() < .5) FX.spark(t.x, t.y, Math.PI / 2 + rnd(-.4, .4), rnd(120, 260), rnd(.2, .45), rnd(2, 4), pick(['#ffe27a', '#ff9a3c', '#fff']), 0); }
-      t.vy += GRAV * 1.15 * dt;
+      t.vy += GRAV * TUNE.physics.tankGravity * dt;
       let nx = t.x + t.vx * dt, ny = t.y + t.vy * dt; const sx = Math.sign(t.vx);
       if (sx && (T.solid(nx + sx * 11, ny - 10) || T.solid(nx + sx * 11, ny - 3))) { t.vx *= -.25; nx = t.x; }
       if (t.vy < 0 && T.solid(nx, ny - 30)) { t.vy = 0; ny = t.y; }
@@ -531,7 +533,7 @@ const World = {
         if (t.hop) {                                                  // Rocket Hop stomp
           t.hop = false; const e = this.enemyOf(t);
           FX.ring(t.x, t.y - 4, 8, 90, .4, '#ffaa5a'); FX.dust(t.x, t.y, 14, '#b9a58a', 40);
-          if (hyp(t.x - e.x, t.y - e.y) < 110) { this.explode(t.x, t.y - 4, { owner: t, noSelf: true, r: 62, pts: 50, kick: .9, carve: .45, fx: 'std' }); FX.text(t.x, t.y - 74, 'STOMP!', '#ffaa5a', 26, 1.3); }
+          if (hyp(t.x - e.x, t.y - e.y) < TUNE.stomp.range) { this.explode(t.x, t.y - 4, { owner: t, noSelf: true, r: TUNE.stomp.radius, pts: TUNE.stomp.points, kick: TUNE.stomp.kick, carve: TUNE.stomp.carve, fx: 'std' }); FX.text(t.x, t.y - 74, 'STOMP!', '#ffaa5a', 26, 1.3); }
           else if (imp > 200) { SFX.thud(); }
         }
         if (imp > 200) { FX.dust(t.x, t.y, 8, '#b9a58a', 22); SFX.thud(); FX.shake = Math.max(FX.shake, 3); }
@@ -623,8 +625,8 @@ const World = {
     for (const tk of this.tanks) {
       const d = hyp(b.x - tk.x, b.y - (tk.y - 12));
       if (d < tk.r + b.size) {
-        if (b.dps) this.awardDot(b.owner, tk, b.dps * dt, dt);
-        if (b.touch && b.cd <= 0 && tk !== b.owner) { this.award(b.owner, tk, b.touch); b.cd = .5; if (b.dieOnTouch) b.dead = true; FX.spark(b.x, b.y, rnd(TAU), 80, .3, 2, '#fff'); }
+        if (b.dps) this.awardDot(b.owner, tk, b.dps * dt, dt, b.cid);
+        if (b.touch && b.cd <= 0 && tk !== b.owner) { this.award(b.owner, tk, b.touch, false, b.cid); b.cd = .5; if (b.dieOnTouch) b.dead = true; FX.spark(b.x, b.y, rnd(TAU), 80, .3, 2, '#fff'); }
       }
     }
   },
@@ -855,7 +857,7 @@ const World = {
     c.restore();
   },
   drawOffscreen(c) {
-    c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 14px "Trebuchet MS",system-ui,sans-serif';
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `700 ${Math.round(14 * Math.max(1, .8 / Stage.s))}px "Barlow","Trebuchet MS",system-ui,sans-serif`;   // bigger when the window is small
     for (const p of this.projs) {
       if (p.y < -10 && p.x > 0 && p.x < VW) {
         const x = clamp(p.x, 14, VW - 14);

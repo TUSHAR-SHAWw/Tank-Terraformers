@@ -32,10 +32,10 @@ const MZ = { pv: 19, bl: 26, tilt: 0 };
 function setMuzzle(t) { MZ.pv = pivOf(t); MZ.bl = barOf(t); MZ.tilt = (t && t.tilt) || 0; }
 function muzzleAt(x, y, ang) { const px = x + Math.sin(MZ.tilt) * MZ.pv, py = y - Math.cos(MZ.tilt) * MZ.pv; return { x: px + Math.cos(ang * DEG) * MZ.bl, y: py - Math.sin(ang * DEG) * MZ.bl }; }
 
-function solve(px, py, enemy, wind, g) {
+function solve(px, py, enemy, wind, g, spd = 1) {
   const tx = enemy.x, ty = enemy.y - 12;
   const evalAP = (ang, pw) => {
-    const m = muzzleAt(px, py, ang), sp = pw * SPEED;
+    const m = muzzleAt(px, py, ang), sp = pw * SPEED * spd;
     const r = simShot(m.x, m.y, Math.cos(ang * DEG) * sp, -Math.sin(ang * DEG) * sp, wind, g, enemy);
     const pen = (r.graze ? 5 : 0) + (ang < 35 ? (35 - ang) * .25 : 0) + Math.abs(ang - 55) * .02;   // tie-breakers: avoid grazing the ground / very flat shots, favour a natural arc
     return (r.hit ? 0 : (r.out && r.y > VH ? hyp(r.x - tx, VH - ty) * 1.2 + 40 : hyp(r.x - tx, r.y - ty) + (r.out ? 120 : 0) + (r.terrain ? 6 : 0))) + pen;
@@ -83,13 +83,13 @@ const Draft = {
 
 /** where would a Rocket Hop from `me` with this angle/power land? (searches for the best landing near the enemy) */
 function solveHop(me, en) {
-  let best = { miss: 1e9, angle: 60, power: 50 }; const dir = en.x > me.x ? 1 : -1, dt = 1 / 60;
+  const J = WP.jets; let best = { miss: 1e9, angle: 60, power: 50 }; const dir = en.x > me.x ? 1 : -1, dt = 1 / 60;
   for (let a = 20; a <= 160; a += 4) {
     if (dir > 0 && a > 110) continue; if (dir < 0 && a < 70) continue;
     for (let p = 20; p <= 100; p += 4) {
-      const sp = p * 7, an = a * DEG; let x = me.x, y = me.y - 3, vx = Math.cos(an) * sp, vy = -Math.sin(an) * sp - 30, landed = false;
+      const sp = p * J.launchSpeed, an = a * DEG; let x = me.x, y = me.y - 3, vx = Math.cos(an) * sp, vy = -Math.sin(an) * sp - J.launchLift, landed = false;
       for (let i = 0; i < 300; i++) {
-        vy += GRAV * 1.15 * dt; x += vx * dt; y += vy * dt; if (x < 18 || x > VW - 18) { x = clamp(x, 18, VW - 18); vx = 0; }
+        vy += GRAV * TUNE.physics.tankGravity * dt; x += vx * dt; y += vy * dt; if (x < 18 || x > VW - 18) { x = clamp(x, 18, VW - 18); vx = 0; }
         if (vy > 0 && (T.solid(x, y + 1) || T.solid(x - 8, y + 1) || T.solid(x + 8, y + 1))) { landed = true; break; }
         if (y > VH) break;
       }
@@ -103,7 +103,7 @@ function solveHop(me, en) {
 const EVALS = {
   wall(me, en, c) {
     const dir = side(me, en), tx = clamp(me.x + dir * 75, 30, VW - 30), ty = T.surfaceY(tx, 0) - 6;
-    const s = solve(me.x, me.y, { x: tx, y: ty + 12, r: 5 }, c.wind, 1);
+    const s = solve(me.x, me.y, { x: tx, y: ty + 12, r: 5 }, c.wind * c.wp.flight.w, c.wp.flight.g, c.wp.flight.s);
     const threat = clearLine(en.x, en.y - 19, me.x, me.y - 12, 30) ? 1 : .3, behind = clamp((en.score - me.score) / 60, 0, 1);
     return { ev: c.wp.ai.val * threat * (.45 + .55 * behind) * clamp(1 - hyp(s.miss, c.noise) / 70, 0, 1), angle: s.angle, power: s.power };
   },
@@ -116,7 +116,7 @@ const EVALS = {
   remover(me, en, c) {
     const dir = side(me, en); let lowY = 0; for (let x = clamp(en.x - 200, 0, VW - 1); x <= clamp(en.x + 200, 0, VW - 1); x += 10) lowY = Math.max(lowY, T.surfaceY(x, 0));
     const drop = Math.min(lowY, VH - 1) - en.y; if (drop < 50) return { ev: 2 };
-    const tx = clamp(en.x - dir * 34, 30, VW - 30), ty = T.surfaceY(tx, 0), s = solve(me.x, me.y, { x: tx, y: ty + 12, r: 5 }, c.wind, 1);
+    const tx = clamp(en.x - dir * 34, 30, VW - 30), ty = T.surfaceY(tx, 0), s = solve(me.x, me.y, { x: tx, y: ty + 12, r: 5 }, c.wind * c.wp.flight.w, c.wp.flight.g, c.wp.flight.s);
     return { ev: c.wp.ai.val * clamp(drop / 110, .3, 1) * clamp(1 - hyp(s.miss, c.noise) / 60, 0, 1), angle: s.angle, power: s.power };
   },
   hop(me, en, c) { const h = solveHop(me, en); return { ev: c.wp.ai.val * clamp(1 - hyp(h.miss, c.noise * .6) / 80, 0, 1), angle: h.angle, power: h.power }; }
@@ -184,7 +184,8 @@ const AI = {
     const enemy = World.enemyOf(me); setMuzzle(me);
     const wind = World.wind * (1 + gauss() * lvl.windErr);
     const base = solve(me.x, me.y, enemy, wind, 1);
-    const snip = me.weapons.includes('sniper') ? solve(me.x, me.y, enemy, wind * .4, .5) : null;   // sniper shells only feel 40% of the wind
+    const cache = { '1|1|1': base };   // one solution per distinct flight (gravity|wind|speed) among the weapons in hand
+    const flightSolve = wp => { const f = wp.flight, k = f.g + '|' + f.w + '|' + f.s; return cache[k] || (cache[k] = solve(me.x, me.y, enemy, wind * f.w, f.g, f.s)); };
     const dist = hyp(enemy.x - me.x, enemy.y - me.y);
     const noise = dist * (.0175 * lvl.sdA + .012 * lvl.sdP);
     // direct line for energy weapons
@@ -200,7 +201,7 @@ const AI = {
       else if (mode === 'laser') { ev = los ? wp.ai.val * clamp(1 - noise * .55 / (enemy.r + 6), 0, 1) : 0; angle = dAng; }
       else if (mode === 'rail') { ev = rail ? wp.ai.val * clamp(1 - noise * .55 / (enemy.r + 6), 0, 1) : 0; angle = dAng; }
       else {
-        const s = (wp.ai.g && snip) ? snip : base; angle = s.angle; power = s.power;
+        const s = flightSolve(wp); angle = s.angle; power = s.power;
         const eff = hyp(s.miss, noise); ev = wp.ai.val * clamp(1 - eff / wp.ai.aoe, 0, 1);
       }
       ev *= 1 + rnd(-.1, .1);
@@ -217,9 +218,9 @@ const AI = {
       for (const q of cand.slice(0, 4)) {
         const wpc = WMAP[q.id], md = wpc.ai.mode;
         if (md === 'laser' || md === 'rail' || wpc.ai.eval) { if (!best && q === cand[0]) best = { d: 0, plan: { id: q.id, angle: (md === 'laser' || md === 'rail') ? wrapAng(q.angle + gauss() * lvl.sdA * .45) : clamp(q.angle + gauss() * lvl.sdA * .45, 1, 179), power: q.power, ev: q.ev, lock: true } }; if (q.ev > 1) break; continue; }
-        const gW = wpc.ai.g || 1, wW = wpc.id === 'sniper' ? .4 : 1; let bestD = 1e9, bA = q.angle, bP = q.power;
+        const gW = wpc.flight.g, wW = wpc.flight.w, sW = wpc.flight.s; let bestD = 1e9, bA = q.angle, bP = q.power;
         for (let n = 0; n < 14; n++) {
-          const an = clamp(q.angle + gauss() * lvl.sdA, 1, 179), pw = clamp(q.power + gauss() * lvl.sdP, 8, 100), mp = muzzleAt(me.x, me.y, an), sp = pw * SPEED;
+          const an = clamp(q.angle + gauss() * lvl.sdA, 1, 179), pw = clamp(q.power + gauss() * lvl.sdP, 8, 100), mp = muzzleAt(me.x, me.y, an), sp = pw * SPEED * sW;
           const r = simShot(mp.x, mp.y, Math.cos(an * DEG) * sp, -Math.sin(an * DEG) * sp, World.wind * wW, gW, enemy);
           const d = r.hit ? 0 : hyp(r.x - tx, r.y - ty);
           if (d < bestD) { bestD = d; bA = an; bP = pw; }

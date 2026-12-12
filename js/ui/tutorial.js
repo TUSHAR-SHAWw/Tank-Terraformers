@@ -41,10 +41,10 @@ function coachNext(first) {
   const card = $('#coachCard'), last = Coach.i >= Coach.steps.length - 1;
   $('#coachN').textContent = `STEP ${Coach.i + 1} OF ${Coach.steps.length}`; $('#coachT').textContent = st.t; $('#coachP').textContent = st.p;
   $('#coachNext').textContent = last ? 'GOT IT' : 'NEXT'; $('#coachSkip').classList.toggle('off', last);
-  const W = 400, h = card.offsetHeight, cx = (a.x + b.x) / 2; let left = clamp(cx - W / 2, 16, VW - W - 16), top, mode = 'none';
+  const U = Stage.cs, W = 400 * U, h = card.offsetHeight * U, cx = (a.x + b.x) / 2; let left = clamp(cx - W / 2, 16, VW - W - 16), top, mode = 'none';
   if (st.place === 'above') { top = a.y - pad - h - 18; mode = 'dn'; } else if (st.place === 'below') { top = b.y + pad + 18; mode = 'up'; }
   else if (st.place === 'right') { left = b.x + pad + 18; top = clamp(a.y + 20, 16, VH - h - 16); } else { top = VH - h - 24; left = (VW - W) / 2; }
   top = clamp(top, 12, VH - h - 12);
   card.style.left = left + 'px'; card.style.top = top + 'px'; card.className = mode;
-  $('#coachArrow').style.left = clamp(cx - left - 8, 20, W - 36) + 'px';
+  $('#coachArrow').style.left = clamp((cx - left) / U - 8, 20, 400 - 36) + 'px';
 }

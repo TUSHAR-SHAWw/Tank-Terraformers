@@ -33,7 +33,7 @@ const Store = {
     updateCoinUI();
     $$('#storeTabs .chip').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     $('#sgrid').classList.toggle('small', this.tab === 'paint'); $('#sgrid').classList.toggle('tall', this.tab === 'tanks');
-    $('#btnRestock').style.display = this.tab === 'weapons' ? '' : 'none';
+    $('#btnRestock').style.display = this.tab === 'weapons' ? '' : 'none'; $('#btnRestockAd').style.display = this.tab === 'weapons' && CG.canOffer() ? '' : 'none'; this.adBtn();
     if (this.tab === 'paint') return this.renderPaint();
     if (this.tab === 'tanks') return this.renderTanks();
     const own = WEAPONS.filter(w => isOwned(w.id)).length;
@@ -52,7 +52,7 @@ const Store = {
       d.querySelector('.buy').onclick = () => this.buy(id);
       g.appendChild(d);
     }
-    $('#btnRestock').disabled = !lockedPool().length;
+    $('#btnRestock').disabled = !lockedPool().length; this.adBtn();
   },
   renderPaint() {
     const g = $('#sgrid'); g.innerHTML = '';
@@ -98,6 +98,13 @@ const Store = {
     if (!lockedPool().length) return;
     if (Save.coins < RESTOCK_COST) return this.broke(`<b style="color:#ff8a9a">Not enough coins</b> — a new stock costs ${RESTOCK_COST}.`);
     Save.coins -= RESTOCK_COST; restock(); SFX.pick(); this.render(); $('#storeInfo').textContent = 'Fresh stock delivered.';
+  },
+  // the free-stock ad button: normal label, countdown while its cooldown runs, or a notice when an ad blocker is on
+  adBtn() { const b = $('#btnRestockAd'); if (CG.adblock) { clearInterval(b._cd); b.disabled = true; b.textContent = '▶ Free stock (blocked by ad blocker)'; } else CG.rwBind(b, 'restock', '▶ Free stock (ad)', '▶ Free stock', () => lockedPool().length > 0); },
+  refreshAd() {   // rewarded ad: a free restock
+    if (!lockedPool().length) return;
+    CG.rewarded(() => { restock(); SFX.pick(); this.render(); $('#storeInfo').textContent = 'Fresh stock delivered. Thanks for watching!'; },
+      code => { if (code === 'cooldown' || code === 'busy') this.adBtn(); else if (code === 'adsDisabled' || code === 'adblock') { this.render(); $('#storeInfo').textContent = code === 'adblock' ? 'Ads are blocked by your ad blocker, so free stock is unavailable.' : ''; } else $('#storeInfo').textContent = 'No ad available right now. Try again in a moment.'; }, 'restock');
   }
 };
 const closeStore = () => Store.close();

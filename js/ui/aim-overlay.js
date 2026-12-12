@@ -8,7 +8,7 @@ function drawAimOverlay(c) {
   if (G.st !== 'aim' && G.st !== 'ai') return;
   const t = G.me; if (!t) return;
   const a = aimOf(t);
-  if (t.impact && !t.ai) { const q = t.impact; c.save(); c.globalAlpha = .55; c.strokeStyle = t.color; c.lineWidth = 2; c.beginPath(); c.moveTo(q.x - 7, q.y - 7); c.lineTo(q.x + 7, q.y + 7); c.moveTo(q.x + 7, q.y - 7); c.lineTo(q.x - 7, q.y + 7); c.stroke(); c.fillStyle = t.color; c.font = '700 12px sans-serif'; c.textAlign = 'center'; c.fillText('last shot', q.x, q.y - 12); c.restore(); }
+  if (t.impact && !t.ai) { const q = t.impact; c.save(); c.globalAlpha = .55; c.strokeStyle = t.color; c.lineWidth = 2; c.beginPath(); c.moveTo(q.x - 7, q.y - 7); c.lineTo(q.x + 7, q.y + 7); c.moveTo(q.x + 7, q.y - 7); c.lineTo(q.x - 7, q.y + 7); c.stroke(); c.fillStyle = t.color; c.font = `700 ${Math.round(12 * Math.max(1, .8 / Stage.s))}px sans-serif`; c.textAlign = 'center'; c.fillText('last shot', q.x, q.y - 12); c.restore(); }
   if (t.ai) return;
   // power meter line
   // the drag handle sits exactly where a finger/mouse would have to be to give the current aim (same maths as aimFrom), so grabbing it never makes the aim jump
@@ -35,7 +35,7 @@ function drawAimOverlay(c) {
     c.globalAlpha = .55; c.strokeStyle = t.color; c.lineWidth = 2; c.setLineDash([3, 8]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
     if (AIM_SHOW >= 1) { c.globalAlpha = .9; c.beginPath(); c.arc(ex, ey, 7, 0, TAU); c.stroke(); }
   } else if (!(wp && wp.ai.eval === 'hop')) {
-    const g = wp && wp.ai.g ? wp.ai.g : 1, ww = wp && wp.id === 'sniper' ? .4 : 1, en = World.enemyOf(t); let x = a.x, y = a.y, vx = a.vx, vy = a.vy; const dt = 1 / 60;
+    const g = wp ? wp.flight.g : 1, en = World.enemyOf(t); let x = a.x, y = a.y, vx = a.vx, vy = a.vy; const dt = 1 / 60;
     const pts = [[a.x, a.y]]; let steps = 0;
     for (let i = 0; i < 420; i++) {
       vy += GRAV * g * dt; /* the aim preview ignores wind: players must read the wind bar themselves */ x += vx * dt; y += vy * dt; steps = i + 1;

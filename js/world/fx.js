@@ -150,7 +150,7 @@ const FX = {
     for (const f of this.floats) {
       const k = f.life / f.max, pop = 1 + .7 * Math.max(0, 1 - (f.max - f.life) * 9); c.save(); c.translate(f.x, f.y); c.scale(pop, pop); c.translate(-f.x, -f.y);
       c.globalAlpha = Math.min(1, k * 2.2);
-      c.font = `800 ${(f.size + 1)}px "Trebuchet MS","Segoe UI",system-ui,sans-serif`;
+      c.font = `800 ${(f.size + 1)}px "Barlow","Trebuchet MS","Segoe UI",system-ui,sans-serif`;
       c.lineWidth = 4; c.strokeStyle = 'rgba(10,8,30,.85)'; c.strokeText(f.text, f.x, f.y);
       c.fillStyle = f.color; c.fillText(f.text, f.x, f.y); c.restore();
     }

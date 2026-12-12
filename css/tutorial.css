@@ -4,7 +4,7 @@
 #coach{position:absolute;inset:0;z-index:60}
 #coachHole{position:absolute;border-radius:14px;border:3px solid var(--acc);box-shadow:0 0 0 2600px rgba(4,4,16,.74),0 0 26px 2px var(--acc);pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s;animation:cpulse 1.3s infinite}
 @keyframes cpulse{50%{border-color:#fff}}
-#coachCard{position:absolute;width:400px;padding:16px 20px 14px;background:#0e1234;border:1px solid rgba(255,255,255,.28);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#coachCard{scale:var(--cs);transform-origin:0 0;position:absolute;width:400px;padding:16px 20px 14px;background:#0e1234;border:1px solid rgba(255,255,255,.28);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #coachCard .cn{font-size:13.5px;letter-spacing:.18em;color:var(--acc);font-weight:800}
 #coachCard h3{margin:4px 0 6px;font-size:24px}
 #coachCard p{margin:0 0 14px;font-size:18px;line-height:1.45;color:#e2e7ff}

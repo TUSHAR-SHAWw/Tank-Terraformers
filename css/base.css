@@ -1,7 +1,14 @@
 /* colours, buttons, panels */
-:root{--panel:rgba(12,14,38,.8);--panel2:rgba(22,26,62,.86);--line:rgba(255,255,255,.14);--txt:#eef1ff;--mut:#9aa3c7;--acc:#4ad8ff;--acc2:#ff9a4a;--good:#7affb0;--bad:#ff6a8a}
+/* bundled font (SIL OFL, see fonts/) */
+@font-face{font-family:"Barlow";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/barlow-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:800;font-display:swap;src:url(../fonts/barlow-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-style:normal;font-weight:900;font-display:swap;src:url(../fonts/barlow-latin-900-normal.woff2) format("woff2")}
+:root{--safe-area-inset-top:env(safe-area-inset-top,0px);--safe-area-inset-right:env(safe-area-inset-right,0px);--safe-area-inset-bottom:env(safe-area-inset-bottom,0px);--safe-area-inset-left:env(safe-area-inset-left,0px);--u:1;--hu:1;--fs:1;--cs:1;--fh:720;--fw:1280;--gx:0;--panel:rgba(12,14,38,.8);--panel2:rgba(22,26,62,.86);--line:rgba(255,255,255,.14);--txt:#eef1ff;--mut:#9aa3c7;--acc:#4ad8ff;--acc2:#ff9a4a;--good:#7affb0;--bad:#ff6a8a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#04040c;color:var(--txt);font-family:"Avenir Next","Segoe UI","Trebuchet MS",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-webkit-touch-callout:none;touch-action:none}
+html,body{margin:0;height:100%;background:#04040c;color:var(--txt);font-family:"Barlow","Avenir Next","Segoe UI","Trebuchet MS",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #wrap{position:fixed;inset:0;overflow:hidden}
 #stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:#000;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -17,3 +24,11 @@ button.big:hover{background:linear-gradient(180deg,#ffc27a,#ff8a3a)}
 /* low graphics: no live blur behind panels (expensive over a moving canvas) */
 body.lowfx *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.lowfx{--panel:rgba(12,14,38,.92)}
+
+/* ---- Responsive UI scale (set by fit() in ui/stage.js on #stage) ----
+   --u  : UI scale. The menus and HUD are designed on a 1280x720 canvas; on a bigger world they are scaled up evenly by --u.
+   --fw : width of the centred menu frame in design px (1280, up to 1440 on wide windows; extra width becomes side margin).
+   --fs / --fh : scale and height of that frame (--u and 720 normally; on phones see css/phone.css). --cs : scale of the tutorial card.
+   --gx : side margin in design px that keeps the HUD inside that frame on ultrawide windows. */
+.frame{position:absolute;left:50%;top:50%;width:calc(var(--fw)*1px);height:calc(var(--fh)*1px);margin-left:calc(var(--fw)*-.5px);margin-top:calc(var(--fh)*-.5px);scale:var(--fs);transform-origin:50% 50%}
+.modal .card{scale:var(--u);transform-origin:50% 50%}

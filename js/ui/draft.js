@@ -65,6 +65,25 @@ const Shop = {
       else { const copies = WEAPONS.filter(w => isOwned(w.id) && !this.picks[1].includes(w.id)).map(w => w.id); if (copies.length) this.add(1, AI.draft(G.tanks[1], copies, this.picks[1]), true); else this.add(1, AI.draft(G.tanks[1], this.pool, this.picks[1])); }
       this.lock = false; this.render(); }, 650); }
   },
+  /** Instant draft vs the bot: fills both arsenals in one go (no waiting) so PLAY reaches the battle in a single click. Same pick rules as the manual draft. */
+  quick() {
+    let guard = 0;
+    while (!this.done() && guard++ < 200) {
+      const who = this.who(), mine = this.picks[who], need = this.N - this.picks[0].length; let id, shared = false;
+      if (who === 0) {
+        let c = this.pool.filter(isOwned);
+        if (!c.length) { c = WEAPONS.map(w => w.id).filter(i => isOwned(i) && !mine.includes(i)); shared = true; }
+        if (!c.length) break;
+        id = Draft.pick(c, mine, 0, 18);
+      } else {
+        const own = this.pool.filter(isOwned);
+        if (own.length > need) id = AI.draft(G.tanks[1], own, mine);
+        else { const copies = WEAPONS.filter(w => isOwned(w.id) && !mine.includes(w.id)).map(w => w.id); if (copies.length) { id = AI.draft(G.tanks[1], copies, mine); shared = true; } else id = AI.draft(G.tanks[1], this.pool, mine); }
+      }
+      if (!shared) { const i = this.pool.indexOf(id); if (i < 0) break; this.pool.splice(i, 1); }
+      mine.push(id); this.turn++;
+    }
+  },
   auto() {
     if (G.pvp) { this.pvpAuto(); return; }
     SFX.init();
