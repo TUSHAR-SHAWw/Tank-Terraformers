@@ -211,8 +211,8 @@ const WEAPON_CFG = {
     blastRadius: 36,               // radius of the shell's own blast
     blastPts: 38,                  // points at the centre of that blast
     lockDelay: .3,                 // seconds in flight before it can lock on
-    lockRange: 190,                // locks on when the enemy is this close
-    lockGravity: .15,              // gravity after locking
+    lockRange: 300,                // locks on when the enemy is this close
+    lockGravity: 1,                // gravity after locking
     lockWind: .3,                  // wind effect after locking
     turnRate: 3.2,                 // how sharply it steers
     minSpeed: 340,                 // slowest speed while homing
@@ -282,7 +282,7 @@ const WEAPON_CFG = {
     inheritVy: .9,                 // share of the shell's vertical speed kept
     vyRandom: 30,                  // random vertical speed (+/-)
     bombletRadius: 28,             // blast radius of each bomblet
-    bombletPts: 16,                // points of each bomblet
+    bombletPts: 30,                // points of each bomblet
   },
   /* Cracker Line */
   crackers: {
@@ -302,14 +302,14 @@ const WEAPON_CFG = {
   /* Scatter Pop */
   scatter: {
     enabled: true, starter: true, price: null,
-    damage: 1, radius: 1, kick: 1,
+    damage: 1.5, radius: 1, kick: 1,
     ratingPower: 60, ratingBlast: 24, aiValue: 48, aiReach: 90,
     speed: 1, gravity: 1, wind: 1, hitRadius: 3,
-    blastRadius: 20,               // radius of the shell's own blast
+    blastRadius: 30,               // radius of the shell's own blast
     blastPts: 8,                   // points at the centre of that blast
-    bullets: 6,                    // bullets that leap up from the impact
-    fanSpread: .24,                // angle between bullets (radians)
-    jitter: .05,                   // random angle (+/- radians)
+    bullets: 9,                    // bullets that leap up from the impact
+    fanSpread: .08,                // angle between bullets (radians)
+    jitter: .08,                   // random angle (+/- radians)
     speedMin: 300,                 // slowest bullet
     speedMax: 420,                 // fastest bullet
     bulletRadius: 26,              // blast radius of each bullet
@@ -417,7 +417,7 @@ const WEAPON_CFG = {
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
     blastRadius: 0,                // radius of a blast (none by default)
     blastPts: 0,                   // points of that blast
-    heapRadius: 56,                // size of the dirt heap
+    heapRadius: 90,                // size of the dirt heap
     entombRadius: 46,              // size of the extra heap dropped on a tank it hits
     entombOffsetY: 10,             // how far above the tank's base the extra heap is centred
   },
@@ -433,7 +433,7 @@ const WEAPON_CFG = {
     cloudMinY: 50,                 // highest the cloud can be
     cloudMaxY: 400,                // lowest the cloud can be
     duration: 3.8,                 // seconds it rains
-    interval: .06,                 // seconds between dirt clumps
+    interval: .03,                 // seconds between dirt clumps
     cloudHalfWidth: 105,           // half the width of the cloud
     dropSpeed: 60,                 // starting fall speed of a clump
     clumpMin: 8,                   // smallest clump radius
@@ -479,16 +479,16 @@ const WEAPON_CFG = {
     ratingPower: 50, ratingBlast: 30, aiValue: 30, aiReach: 110,
     speed: 1, gravity: 1, wind: 1, hitRadius: 3,
     blastRadius: 28,               // radius of the shell's own blast
-    blastPts: 10,                  // points at the centre of that blast
-    craters: 9,                    // craters ripped around the impact
+    blastPts: 20,                  // points at the centre of that blast
+    craters: 12,                   // craters ripped around the impact
     delayStep: .05,                // seconds between craters
-    areaMin: 20,                   // nearest a crater can be
+    areaMin: 5,                    // nearest a crater can be
     areaMax: 140,                  // farthest a crater can be
     areaSquash: .6,                // vertical share of the area (1 = a full circle)
     craterRadiusMin: 20,           // smallest crater
     craterRadiusMax: 32,           // largest crater
-    craterPts: 11,                 // points of each crater
-    craterKick: .3,                // knockback of each crater
+    craterPts: 15,                 // points of each crater
+    craterKick: .7,                // knockback of each crater
   },
   /* Rampart */
   rampart: {
@@ -498,7 +498,7 @@ const WEAPON_CFG = {
     speed: 1, gravity: 1, wind: 1, hitRadius: 3,
     blastRadius: 0,                // radius of a blast (none by default)
     blastPts: 0,                   // points of that blast
-    wallHeight: 280,               // height of the wall
+    wallHeight: 310,               // height of the wall
     wallMinTop: 50,                // highest the top of the wall can reach
     wallHalfWidth: 15,             // half the width of the wall
     wallSink: 8,                   // how far the wall sinks below the surface
@@ -510,7 +510,7 @@ const WEAPON_CFG = {
     enabled: true, starter: true, price: null,
     damage: 1, kick: 1,
     ratingPower: 0, ratingBlast: 0, aiValue: 22, aiReach: 0,
-    pillarHeight: 92,              // how high the pillar lifts your tank
+    pillarHeight: 150,             // how high the pillar lifts your tank
     pillarHalfWidth: 24,           // half the width of the pillar
     pillarDepth: 16,               // how far the pillar goes below your tank
     liftSpeed: 150,                // speed of the lift
@@ -527,9 +527,9 @@ const WEAPON_CFG = {
     enabled: true, starter: true, price: null,
     damage: 1, radius: 1, kick: 1,
     ratingPower: 50, ratingBlast: 62, aiValue: 40, aiReach: 70,
-    launchSpeed: 7,                // launch speed per point of power
+    launchSpeed: 8,                // launch speed per point of power
     launchLift: 30,                // extra upward launch speed
-    jetTime: .8,                   // seconds of jet thrust
+    jetTime: 1,                    // seconds of jet thrust
   },
 
   /* ======== BURROW ======== */
@@ -625,7 +625,7 @@ const WEAPON_CFG = {
     speed: 1, gravity: 1, wind: 1, hitRadius: 3,
     blastRadius: 22,               // radius of the shell's own blast
     blastPts: 6,                   // points at the centre of that blast
-    pellets: 26,                   // ice pellets
+    pellets: 20,                   // ice pellets
     spreadAngle: 1.15,             // how wide they fan out (radians, +/-)
     speedMin: 180,                 // slowest pellet
     speedMax: 430,                 // fastest pellet
@@ -653,7 +653,7 @@ const WEAPON_CFG = {
     enabled: true, starter: false, price: null,
     damage: 1, kick: 1,
     ratingPower: 56, ratingBlast: 20, aiValue: 66, aiReach: 20,
-    pierceDepth: 260,              // pixels of rock the beam bores through
+    pierceDepth: 300,              // pixels of rock the beam bores through
     carveRadius: 9,                // width of the tunnel it cuts
     hitPts: 56,                    // points per tank hit
     hitLift: 200,                  // upward speed given to each tank
@@ -829,7 +829,7 @@ const WEAPON_CFG = {
     speed: 1, gravity: 1, wind: 1, hitRadius: 5,
     blastRadius: 0,                // radius of a blast (none by default)
     blastPts: 0,                   // points of that blast
-    snapRange: 170,                // a landing this close to an enemy tank rises right under it
+    snapRange: 23,                 // a landing this close to an enemy tank rises right under it
     halfWidth: 150,                // half the width of the mountain
     height: 165,                   // height of the mountain
     heightRandom: 25,              // random extra height (0 to this)
@@ -858,17 +858,17 @@ const WEAPON_CFG = {
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
     blastRadius: 0,                // radius of a blast (none by default)
     blastPts: 0,                   // points of that blast
-    splatRadius: 62,               // radius of the paint patch
+    splatRadius: 108,              // radius of the paint patch
   },
   /* Springer Shell */
   springer: {
     enabled: true, starter: true, price: null,
-    damage: 1, radius: 1, kick: 1,
+    damage: 1, radius: 1, kick: 0,
     ratingPower: 36, ratingBlast: 36, aiValue: 34, aiReach: 48,
     speed: 1, gravity: 1, wind: 1, hitRadius: 3,
-    blastRadius: 36,               // radius of the shell's own blast
+    blastRadius: 65,               // radius of the shell's own blast
     blastPts: 36,                  // points at the centre of that blast
-    splatRadius: 54,               // radius of the paint patch
+    splatRadius: 80,               // radius of the paint patch
   },
   /* Pogo Bomb */
   pogo: {

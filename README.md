@@ -112,3 +112,12 @@ The size is applied by `applyWorldSize()` at the start of every `World.reset()` 
 Live resize: if the window gets bigger during a match, `liveGrow()` (ui/stage.js) calls `World.grow()` at a quiet moment (your turn, nothing in flight): `T.grow()` adds terrain on both sides and sky on top, tanks/props/camera are shifted, craters are kept. A smaller window only rescales; the map never shrinks mid-match.
 Tanks start on the original 1280-wide spacing, centred; extra width is terrain on both sides. Extra height is sky above (the terrain keeps its 720-row design, anchored to the bottom).
 Never hard-code 1280/720: use `VW`/`VH`. Terrain buffers are rebuilt in `T.init()`.
+
+## Live tuning panel (dev only, detachable)
+
+- `js/tuning-panel.js` + one `<script>` line at the end of `index.html`. Press the **`** key (left of 1) to open / hide it.
+- It lists every number of `game-config.js` and `weapon-config.js` in sections, with a search box (try `gravity`, `nuke blastPts`, `ai`) and a "Changed" filter. Sliders and number boxes change the running game at once.
+- **Save** writes the changed numbers back into `js/game-config.js` / `js/weapon-config.js` (comments and layout stay). Chrome / Edge: pick the game folder once; other browsers download the patched files. **Copy** puts a list of changes on the clipboard, **Reset** undoes everything since page load / last save.
+- Values marked ↻ (`match` defaults, shop start coins / restock / stock size, `starter`, `enabled`) apply after Save + page reload. Item descriptions that quote numbers update after a reload too.
+- **To detach it:** delete the `<script src="js/tuning-panel.js">` line in `index.html` (and the file). Nothing else depends on it. The only other touch is `const` -> `let` for `GRAV` / `SPEED` / `WINDK` in `js/core/utils.js` so gravity, power speed and wind force can change live; that is harmless without the panel.
+- The panel never starts on a `crazygames.*` host, so it cannot appear in the published game by accident.
