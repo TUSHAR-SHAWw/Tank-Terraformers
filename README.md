@@ -121,3 +121,17 @@ Never hard-code 1280/720: use `VW`/`VH`. Terrain buffers are rebuilt in `T.init(
 - Values marked ↻ (`match` defaults, shop start coins / restock / stock size, `starter`, `enabled`) apply after Save + page reload. Item descriptions that quote numbers update after a reload too.
 - **To detach it:** delete the `<script src="js/tuning-panel.js">` line in `index.html` (and the file). Nothing else depends on it. The only other touch is `const` -> `let` for `GRAV` / `SPEED` / `WINDK` in `js/core/utils.js` so gravity, power speed and wind force can change live; that is harmless without the panel.
 - The panel never starts on a `crazygames.*` host, so it cannot appear in the published game by accident.
+
+## Weapon sounds
+
+Every weapon has three procedural (Web Audio, no audio files) voices, defined in `js/core/audio.js`:
+
+| Slot | Played | Where it is hooked |
+| --- | --- | --- |
+| launch | when the weapon is fired | `fireNow()` in `js/game/match.js` (`SFX.wfire`); wild-card throws and the title-screen demo call it too |
+| in flight | every sim step while the projectile lives (each voice throttles itself) | `simProj()` in `js/world/world.js` (`SFX.wfly`) |
+| impact | layered on the generic `boom()` when it lands | `explode()` / `hitProj()` in `js/world/world.js` (`SFX.whit`) |
+
+Burning napalm/magma, acid and bouncing sleet also make ongoing sounds (`SFX.blob`, `SFX.tink`).
+
+To change or add a weapon's sound, edit its line in `PROF_SRC` (`'launch[:k]|flight[:k]|impact[:k]'`, `none` = silent slot, `k` = strength multiplier) or add a new voice to the `FIRE` / `FLY` / `HIT` tables.

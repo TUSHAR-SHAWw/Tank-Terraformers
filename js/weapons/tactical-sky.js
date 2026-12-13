@@ -34,7 +34,7 @@ def('wild', 'Wild Card', { cat: 'Chaos', color: '#ff5adf', icon: 'chaos', desc: 
         const ax = { x, y, dx, dy, vx, vy, speed: sp };
         FX.text(x, y - 24 - i * 20, wp.name, '#ff9aee', 17, 1.1);
         const sc = owner.cid, sw = w.cfgId; owner.cid = wp.id; w.cfgId = wp.id;   // the thrown weapon uses its OWN numbers from weapon-config.js
-        try { wp.fire(w, owner, ax); } finally { owner.cid = sc; w.cfgId = sw; } });
+        SFX.wfire(wp.id); try { wp.fire(w, owner, ax); } finally { owner.cid = sc; w.cfgId = sw; } });
       return false; } })); } });
 def('meteor', 'Starfall', { cat: 'Sky', color: '#ffc87a', icon: 'meteor', desc: 'Calls down a diagonal shower of {meteors:word} meteors across the target zone.',
   fire(w, t, a) { const P = WP.meteor; w.proj(shot(t, a, { color: '#ffc87a', trail: '#ff8a3a', boom: { r: P.blastRadius, pts: P.blastPts },

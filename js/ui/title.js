@@ -56,6 +56,6 @@ function demoUpdate(dt) {
   const t = World.tanks[G.demoN % 2], e = World.enemyOf(t); World.digOut(t);
   setMuzzle(t); const s = solve(t.x, t.y, e, World.wind, 1); t.angle = s.angle + gauss() * 4; t.power = clamp(s.power + gauss() * 5, 20, 100);
   const pool = WEAPONS.filter(w => !w.self && !['dirtball', 'mud', 'rampart', 'tunneler'].includes(w.id));
-  const wp = pick(pool); t.sel = t.cid = World.cfgId = wp.id; wp.fire(World, t, aimOf(t)); t.recoil = 1; SFX.shoot(t.power / 100);
+  const wp = pick(pool); t.sel = t.cid = World.cfgId = wp.id; wp.fire(World, t, aimOf(t)); t.recoil = 1; if (!SFX.wfire(wp.id, t.power / 100)) SFX.shoot(t.power / 100);
   G.demoT = 3.2;
 }

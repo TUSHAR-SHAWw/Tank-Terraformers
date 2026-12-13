@@ -246,7 +246,7 @@ const World = {
     if (o.owner && !o.owner.impactSet && (o.r >= 10 || o.pts > 0)) { o.owner.impactSet = true; o.owner.impact = { x, y }; }
     if (!o.noCarve) { const cr = r * (o.carve === undefined ? 1 : o.carve); T.carve(x, y, cr); if (o.fx !== 'none') T.scorch(x, y, cr, o.fx || (r < 24 ? 'small' : 'std')); }
     if (o.fx !== 'none') FX.explosion(x, y, r, o.fx || (r < 24 ? 'small' : 'std'));
-    if (!o.quiet) SFX.boom(r);
+    this._ex = true; if (!o.quiet) { SFX.boom(r); SFX.whit(o.cid || this._sid, r); }
     if (o.pts > 0 || o.kick) {
       for (const tk of this.tanks) {
         if (o.noSelf && tk === o.owner) continue;
@@ -556,6 +556,7 @@ const World = {
     if (p.dead) return;
     p.t += dt;
     if (p.update) { p.update(p, dt, this); if (p.dead) return; }
+    SFX.wfly(p, dt);
     if (p.life && p.t >= p.life) { this.hitProj(p, { fuse: true }); return; }
     if (p.frozen) return;
     p.vy += GRAV * p.g * dt; p.vx += this.wind * WINDK * p.w * dt;
@@ -583,14 +584,16 @@ const World = {
     }
   },
   hitProj(p, hit) {
-    let keep = false; p.hitTank = hit.tank || null;
+    let keep = false; p.hitTank = hit.tank || null; this._ex = false; this._sid = p.cid || p.wid;   // _sid/_ex: which weapon's impact sound to play
     if (p.onHit) keep = p.onHit(p, this, hit);
     else this.explode(p.x, p.y, Object.assign({ owner: p.owner, direct: p.hitTank }, p.boom));
+    if (!this._ex) SFX.whit(this._sid, 24);   // hit without a blast (zones, bounces, burrowing...) still gets its impact voice
+    this._sid = null;
     if (!keep) p.dead = true;
   },
   simBlob(b, dt) {
     b.life -= dt; if (b.life <= 0) { b.dead = true; return; }
-    b.cd = Math.max(0, b.cd - dt);
+    b.cd = Math.max(0, b.cd - dt); SFX.blob(b, dt);
     if (b.kind === 'fire' || b.kind === 'lava') {
       if (Math.random() < dt * 14) FX.p({ x: b.x + rnd(-2, 2), y: b.y - 2, vx: rnd(-8, 8), vy: rnd(-40, -90), life: rnd(.25, .55), size: b.size * rnd(.8, 1.4), size2: 0, color: b.kind === 'lava' ? pick(['#ffd04a', '#ff7a1a']) : pick(['#ffcf5a', '#ff7a1a', '#ff3a1a']), add: true, alpha: .8 });
       if (b.kind === 'fire' && Math.random() < dt * 1.5) FX.smoke(b.x, b.y - 4, 3, '#2d2630', .9, -28);
@@ -604,7 +607,7 @@ const World = {
         const bb = b.bounce || (T.bzAt(nx, ny) ? .8 : 0);
         if (bb) {
           const n = T.normal(b.x, b.y), vn = b.vx * n.x + b.vy * n.y;
-          if (vn < 0) { b.vx -= (1 + bb) * vn * n.x; b.vy -= (1 + bb) * vn * n.y; b.vx *= .88; }
+          if (vn < 0) { if (b.kind === 'hail') SFX.tink(); b.vx -= (1 + bb) * vn * n.x; b.vy -= (1 + bb) * vn * n.y; b.vx *= .88; }
           if (hyp(b.vx, b.vy) < 40) { b.vx = b.vy = 0; b.resting = true; }
         } else { b.vx = 0; b.vy = 0; b.resting = true; if (b.kind === 'acid' || b.kind === 'lava') T.carve(b.x, b.y + 2, 3); if (b.kind === 'fire' || b.kind === 'lava') T.scorch(b.x, b.y + 2, 3, 'fire'); else if (b.kind === 'acid') T.scorch(b.x, b.y + 2, 3, 'acid'); }
       } else { b.x = nx; b.y = ny; }

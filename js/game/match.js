@@ -94,10 +94,10 @@ function fireNow() {
   G.fired++; G.st = (G.practice && G.rapid) ? 'aim' : 'busy'; G.pend = G.practice; G.busyT = 0; G.quietT = 0; hideTip();
   World.digOut(me); T.cause = me;
   FX.text(me.x, me.y - 70, wp.name, wp.color, 20, 1.3);
-  if (!wp.self) SFX.shoot(me.power / 100);
+  if (!SFX.wfire(wp.id, me.power / 100) && !wp.self) SFX.shoot(me.power / 100);
   if (!wp.self) { const a0 = aimOf(me); FX.ring(a0.x, a0.y, 4, 26, .22, wp.color); for (let k = 0; k < 8; k++) FX.streak(a0.x, a0.y, Math.atan2(a0.dy, a0.dx) + rnd(-.35, .35), rnd(160, 420), rnd(.12, .25), 1.6, wp.color, 0); FX.shake = Math.max(FX.shake, 2 + me.power * .04); for (let k = 0; k < 5; k++) FX.smoke(a0.x + a0.dx * 8, a0.y + a0.dy * 8, 3, '#8a8494', .7, -20, a0.dx * 40); }
   const a = aimOf(me); if (!wp.self) { for (let k = 0; k < 6; k++) FX.spark(a.x, a.y, Math.atan2(a.dy, a.dx) + rnd(-.4, .4), rnd(60, 200), rnd(.1, .25), 2, '#ffe9a0'); }
-  World.curWid = wp.id; World.cfgId = me.cid = wp.id; { const sk = (WSTY[wp.id] || {}).s; if (sk === 'rocket') SFX.whoosh(); else if (sk === 'nuke') SFX.rumble(); else if (sk === 'slug') SFX.zap(); }
+  World.curWid = wp.id; World.cfgId = me.cid = wp.id; 
   wp.fire(World, me, a);
   if (!G.practice) buildTray();
 }

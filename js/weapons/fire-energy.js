@@ -31,12 +31,12 @@ def('sleet', 'Sleet Storm', { cat: 'Fire', color: '#b8ecff', icon: 'hail', desc:
 /* ===================== ENERGY ===================== */
 def('laser', 'Laser', { cat: 'Energy', color: '#ff5a8a', icon: 'laser', desc: 'Instant straight beam, no drop, no wind. Stopped by the first thing it touches.', ai: { mode: 'laser' },
   fire(w, t, a) { const P = WP.laser, r = w.ray(a.x, a.y, a.dx, a.dy, { owner: t });
-    FX.beam([[a.x, a.y], [r.x, r.y]], '#ff4a8a', 3.4, .32, '#fff'); SFX.laser(); muzzle(a, 10, '#ff8ab0');
+    FX.beam([[a.x, a.y], [r.x, r.y]], '#ff4a8a', 3.4, .32, '#fff'); SFX.laser(); SFX.whit('laser', 24); muzzle(a, 10, '#ff8ab0');
     if (r.hits.length) { const tk = r.hits[0]; w.award(t, tk, P.hitPts, false, t.cid); tk.air = true; tk.vy = -P.hitLift; tk.vx += a.dx * P.hitPush; FX.explosion(r.x, r.y, 20, 'small'); }
     else w.explode(r.x, r.y, { owner: t, cid: t.cid, r: P.missRadius, pts: P.missPts, fx: 'small' }); } });
 def('rail', 'Rail Cutter', { cat: 'Energy', color: '#c88aff', icon: 'laser', desc: 'Piercing beam that bores through up to {pierceDepth}px of rock to reach a tank.', ai: { mode: 'rail' },
   fire(w, t, a) { const P = WP.rail, r = w.ray(a.x, a.y, a.dx, a.dy, { owner: t, pierce: P.pierceDepth, carve: P.carveRadius, through: true });
-    FX.beam([[a.x, a.y], [r.x, r.y]], '#b46aff', 5, .5, '#fff'); SFX.rail(); muzzle(a, 14, '#d8aaff'); FX.shake = 4;
+    FX.beam([[a.x, a.y], [r.x, r.y]], '#b46aff', 5, .5, '#fff'); SFX.rail(); SFX.whit('rail', 30); muzzle(a, 14, '#d8aaff'); FX.shake = 4;
     for (const tk of r.hits) { w.award(t, tk, P.hitPts, false, t.cid); tk.air = true; tk.vy = -P.hitLift; FX.explosion(tk.x, tk.y - 12, 22, 'void'); }
     if (!r.hits.length) FX.explosion(r.x, r.y, 20, 'void'); } });
 def('storm', 'Storm Burst', { cat: 'Energy', color: '#7ad8ff', icon: 'bolt', desc: '{bolts:Word} lightning bolts radiate from the impact in every direction.',
