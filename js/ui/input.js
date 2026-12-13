@@ -111,7 +111,7 @@ function wireInput() {
   cv.addEventListener('contextmenu', e => e.preventDefault());
   // menus
   $('#btnPlay').onclick = playClick; $('#btnQuick').onclick = () => { SFX.init(); startMatch(true); };
-  $('#btnShop').onclick = () => Store.open('weapons'); $$('#storeTabs .chip').forEach(b => b.onclick = () => Store.setTab(b.dataset.tab)); $('#btnMoreTanks').onclick = () => Store.open('paint'); $('#btnStoreBack').onclick = closeStore; $('#btnRestock').onclick = () => Store.refresh(); $('#btnRestockAd').onclick = () => Store.refreshAd();
+  $('#btnShop').onclick = () => Store.open('weapons'); $$('#storeTabs .chip').forEach(b => b.onclick = () => Store.setTab(b.dataset.tab)); $('#btnMoreTanks').onclick = () => Store.open('paint'); $('#btnStoreBack').onclick = closeStore; $('#btnRestock').onclick = () => Store.refresh(); $('#btnRestockAd').onclick = () => Store.refreshAd(); $('#btnRandomAd').onclick = () => Store.randomWeaponAd();
   $('#btnResShop').onclick = () => { toTitle(); Store.open(); };   // navigation buttons never show an ad
   $('#btnTut').onclick = () => { Save.coachDraft = false; Save.coachBattle = false; Save.coachPractice = false; persist(); G.tutorial = true; playClick(); };
   $('#coachNext').onclick = e => { e.currentTarget.blur(); coachNext(); }; $('#coachSkip').onclick = e => { e.currentTarget.blur(); coachEnd(true); };

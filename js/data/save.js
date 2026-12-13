@@ -9,9 +9,9 @@ try { Object.assign(Save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); }
 const putSave = (k, v) => { let sdk = false; try { sdk = CG.on && CG.useStore; } catch (e) { } if (sdk) CG.store(k, v); else { try { localStorage.setItem(k, v); } catch (e) { } } };
 let SAVE_QUIET = true;   // no writes during the first load: on CrazyGames the real save is only known after CG.init, and an early write would plant a fake local save
 const persist = () => { if (!SAVE_QUIET) putSave(SAVE_KEY, JSON.stringify(Save)); };
-const isOwned = id => TUNE.economy.unlockAll || STARTERS.includes(id) || Save.owned.includes(id);
-const isPaintOwned = id => { const p = PAINT_BY_ID[id]; return !!p && (TUNE.economy.unlockAll || p.price === 0 || Save.paints.includes(id)); };
-const isModelOwned = id => { const m = MODEL_BY_ID[id]; return !!m && (TUNE.economy.unlockAll || m.price === 0 || Save.models.includes(id)); };
+const isOwned = id => STARTERS.includes(id) || Save.owned.includes(id);
+const isPaintOwned = id => { const p = PAINT_BY_ID[id]; return !!p && (p.price === 0 || Save.paints.includes(id)); };
+const isModelOwned = id => { const m = MODEL_BY_ID[id]; return !!m && (m.price === 0 || Save.models.includes(id)); };
 const priceOf = wp => { if (wp.price != null) return wp.price; const P = TUNE.economy.weaponPrice; return Math.round((P.base + wp.ai.val * P.perAiValue + wp.rad * P.perRadius) * P.scale / P.round) * P.round; };
 const rankOf = () => { let r = RANKS[0][1]; for (const [w, n] of RANKS) if (Save.wins >= w) r = n; return r; };
 const lockedPool = () => WEAPONS.filter(w => !isOwned(w.id)).map(w => w.id);

@@ -119,7 +119,7 @@ Never hard-code 1280/720: use `VW`/`VH`. Terrain buffers are rebuilt in `T.init(
 - It lists every number of `game-config.js` and `weapon-config.js` in sections, with a search box (try `gravity`, `nuke blastPts`, `ai`) and a "Changed" filter. Sliders and number boxes change the running game at once.
 - **Save** writes the changed numbers back into `js/game-config.js` / `js/weapon-config.js` (comments and layout stay). Chrome / Edge: pick the game folder once; other browsers download the patched files. **Copy** puts a list of changes on the clipboard, **Reset** undoes everything since page load / last save.
 - Values marked ↻ (`match` defaults, shop start coins / restock / stock size, `starter`, `enabled`) apply after Save + page reload. Item descriptions that quote numbers update after a reload too.
-- **To detach it:** delete the `<script src="js/tuning-panel.js">` line in `index.html` (and the file). Nothing else depends on it. The only other touch is `const` -> `let` for `GRAV` / `SPEED` / `WINDK` in `js/core/utils.js` so gravity, power speed and wind force can change live; that is harmless without the panel.
+- **Currently detached:** the `<script src="js/tuning-panel.js">` line in `index.html` is commented out and the file is kept. To re-attach it, remove the `<!--` / `-->` markers around that line. To remove it for good, delete the line and the file. Nothing else depends on it. The only other touch is `const` -> `let` for `GRAV` / `SPEED` / `WINDK` in `js/core/utils.js` so gravity, power speed and wind force can change live; that is harmless without the panel.
 - The panel never starts on a `crazygames.*` host, so it cannot appear in the published game by accident.
 
 ## Weapon sounds
@@ -136,6 +136,7 @@ Burning napalm/magma, acid and bouncing sleet also make ongoing sounds (`SFX.blo
 
 To change or add a weapon's sound, edit its line in `PROF_SRC` (`'launch[:k]|flight[:k]|impact[:k]'`, `none` = silent slot, `k` = strength multiplier) or add a new voice to the `FIRE` / `FLY` / `HIT` tables.
 
-## Test switch: unlock everything
+## Shop prices and the random-weapon ad
 
-`TUNE.economy.unlockAll` in `js/game-config.js` (also a toggle in the tuning panel) unlocks every weapon, tank model and paint for testing and balancing. It never touches the saved progress, so switching it off restores the player's real unlocks. **Set it to `false` before publishing.**
+- Tank models cost 3x and paints 2x the old prices (edit `price` in `js/data/tanks.js`); "New stock" costs 100 (`economy.restockCost` in `js/game-config.js`).
+- The shop's weapon tab has a second rewarded-ad button, **Unlock a random weapon (ad)**: one watched ad unlocks one random locked weapon for good. It has its own 60 s cooldown (`CG.rwAt.randomWeapon` in `js/boot.js`), is hidden when ads are unavailable, and the coin shop is the alternative. One ad = one reward, as the CrazyGames ad rules require.

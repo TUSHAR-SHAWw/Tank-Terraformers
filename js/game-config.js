@@ -114,9 +114,8 @@ const TUNE = {
 
   /* ---- shop and coins --------------------------------------------- */
   economy: {
-    unlockAll: true,         // TEST SWITCH: true = every weapon, tank model and paint is unlocked (nothing is written to the save). Set to false before publishing
     startCoins: 0,           // coins a brand-new player starts with
-    restockCost: 50,         // price of "new stock" in the shop
+    restockCost: 100,        // price of "new stock" in the shop
     stockSize: 15,           // how many locked weapons the shop shows at a time
     // Automatic weapon price (used when a weapon's price is null in weapon-config.js):
     //   price = (base + botValue x perAiValue + radius x perRadius) x scale, rounded to a multiple of `round`

@@ -26,14 +26,14 @@ function drawTankPreview() {
 const Store = {
   tab: 'weapons',
   open(tab) { SFX.init(); if (tab) this.tab = tab; $('#store').classList.remove('off'); this.render(); },
-  close() { $('#store').classList.add('off'); updateCoinUI(); SFX.ui(); if (G.st === 'title') buildTitle(); },
+  close() { const rv = $('#rwReveal'); if (rv) rv.remove(); $('#store').classList.add('off'); updateCoinUI(); SFX.ui(); if (G.st === 'title') buildTitle(); },
   setTab(t) { this.tab = t; SFX.ui(); this.render(); },
   broke(msg) { SFX.deny(); const b = $('#storeBal'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); $('#storeInfo').innerHTML = msg; },
   render() {
     updateCoinUI();
     $$('#storeTabs .chip').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     $('#sgrid').classList.toggle('small', this.tab === 'paint'); $('#sgrid').classList.toggle('tall', this.tab === 'tanks');
-    $('#btnRestock').style.display = this.tab === 'weapons' ? '' : 'none'; $('#btnRestockAd').style.display = this.tab === 'weapons' && CG.canOffer() ? '' : 'none'; this.adBtn();
+    $('#btnRestock').textContent = 'New stock · ' + RESTOCK_COST; $('#btnRestock').style.display = this.tab === 'weapons' ? '' : 'none'; $('#btnRandomAd').style.display = this.tab === 'weapons' && CG.canOffer() ? '' : 'none'; $('#btnRestockAd').style.display = this.tab === 'weapons' && CG.canOffer() ? '' : 'none'; this.adBtn();
     if (this.tab === 'paint') return this.renderPaint();
     if (this.tab === 'tanks') return this.renderTanks();
     const own = WEAPONS.filter(w => isOwned(w.id)).length;
@@ -100,7 +100,30 @@ const Store = {
     Save.coins -= RESTOCK_COST; restock(); SFX.pick(); this.render(); $('#storeInfo').textContent = 'Fresh stock delivered.';
   },
   // the free-stock ad button: normal label, countdown while its cooldown runs, or a notice when an ad blocker is on
-  adBtn() { const b = $('#btnRestockAd'); if (CG.adblock) { clearInterval(b._cd); b.disabled = true; b.textContent = '▶ Free stock (blocked by ad blocker)'; } else CG.rwBind(b, 'restock', '▶ Free stock (ad)', '▶ Free stock', () => lockedPool().length > 0); },
+  adBtn() {
+    const b = $('#btnRestockAd'), r = $('#btnRandomAd');
+    if (CG.adblock) { clearInterval(b._cd); b.disabled = true; b.textContent = '▶ Free stock (blocked by ad blocker)'; clearInterval(r._cd); r.disabled = true; r.textContent = '▶ Random weapon (blocked by ad blocker)'; }
+    else { CG.rwBind(b, 'restock', '▶ Free stock (ad)', '▶ Free stock', () => lockedPool().length > 0); CG.rwBind(r, 'randomWeapon', '▶ Unlock a random weapon (ad)', '▶ Random weapon', () => lockedPool().length > 0); }
+  },
+  reveal(wp) {   // big "you got this weapon" card after the random-weapon ad
+    const old = $('#rwReveal'); if (old) old.remove();
+    const d = document.createElement('div'); d.id = 'rwReveal'; d.style.setProperty('--c', wp.color);
+    d.innerHTML = `<div class="rv"><small>NEW WEAPON UNLOCKED</small><img src="${iconURL(wp)}"><b>${wp.name}</b><em>${wp.cat.toUpperCase()}</em><p>${wp.desc}</p><button class="big">AWESOME!</button></div>`;
+    d.onclick = e => { if (e.target === d || e.target.tagName === 'BUTTON') { d.remove(); SFX.ui(); } };
+    $('#store .frame').appendChild(d); SFX.pick();
+  },
+  randomWeaponAd() {   // rewarded ad: one watched ad = one random locked weapon, unlocked for good (same cooldown rules as the free-stock ad)
+    if (!lockedPool().length) return;
+    CG.rewarded(() => {
+      const pool = lockedPool(); if (!pool.length) return;
+      const id = pool[(Math.random() * pool.length) | 0], wp = WMAP[id];
+      Save.owned.push(id); Save.stock = [id, ...Save.stock.filter(x => x !== id)].slice(0, Math.max(STOCK_N, 1));   // show it first in the shop (as OWNED)
+      persist(); SFX.hit(false); this.render();
+      $('#storeInfo').innerHTML = `<b style="color:${wp.color}">${wp.name}</b> unlocked! You won it by watching the ad. It is now available in your weapon draft.`;
+      this.reveal(wp);
+    },
+      code => { if (code === 'cooldown' || code === 'busy') this.adBtn(); else if (code === 'adsDisabled' || code === 'adblock') { this.render(); $('#storeInfo').textContent = code === 'adblock' ? 'Ads are blocked by your ad blocker, so the random weapon is unavailable.' : ''; } else $('#storeInfo').textContent = 'No ad available right now. Try again in a moment.'; }, 'randomWeapon');
+  },
   refreshAd() {   // rewarded ad: a free restock
     if (!lockedPool().length) return;
     CG.rewarded(() => { restock(); SFX.pick(); this.render(); $('#storeInfo').textContent = 'Fresh stock delivered. Thanks for watching!'; },
