@@ -32,8 +32,10 @@ const CG = {
   // happy moment: celebration on CrazyGames (victory, big volley). Throttled so it never spams.
   happy() { const now = performance.now(); if (now - (this.happyT || -1e9) < 15000) return; this.happyT = now; this.game(g => g.happytime()); },
   // gameplay = a battle that is running (not the title, draft, results, pause or settings)
+  /* time spent in battles (gameplayStart to gameplayStop), used to hold back the first midgame ad */
+  playedMs() { return (this.playAcc || 0) + (this.playing && this.playSince ? performance.now() - this.playSince : 0); },
   sync() { const p = (G.st === 'aim' || G.st === 'busy' || G.st === 'ai') && (!G.paused || (G.hidePause && document.hidden));   /* a pause caused only by the tab being hidden is not a gameplayStop */
-    if (p !== this.playing) { this.playing = p; this.game(g => p ? g.gameplayStart() : g.gameplayStop()); } },
+    if (p !== this.playing) { if (p) this.playSince = performance.now(); else if (this.playSince) { this.playAcc = (this.playAcc || 0) + performance.now() - this.playSince; this.playSince = 0; } this.playing = p; this.game(g => p ? g.gameplayStart() : g.gameplayStop()); } },
   /* ---- save ----
      On CrazyGames the SDK data module is the only place progress lives, for guests and logged-in players alike (the SDK keeps guest data in the browser and
      moves it to the account on login). The game's own old browser save ("local save") is cleaned up once, when the store is read:
@@ -95,8 +97,10 @@ const CG = {
   wait(on) { const el = document.getElementById('adwait'); if (el) el.classList.toggle('show', !!on); },
   learn(err) { const c = err && err.code; if (c === 'adsDisabled') this.adsOff = true; else if (c === 'adblock') this.adblock = true; return c; },
   // midgame: runs `next` once the ad is over (or straight away when there is no ad, it fails, or ads are off)
+  MID_MIN_PLAY: 180000,
   midgame(next) {
-    if (!this.on || this.adsOff) return next();
+    /* new players: no midgame ad until the tutorial is done (finished or skipped) or they have played 3 minutes */
+    if (!this.on || this.adsOff || !(Save.coachBattle || this.playedMs() >= this.MID_MIN_PLAY)) return next();
     if (this.adBusy) return;   // an ad is already on its way: ignore extra clicks
     this.adBusy = true; this.wait(true); let done = false, tm = 0;
     const fin = err => { if (done) return; done = true; clearTimeout(tm); this.learn(err); this.adBusy = false; this.adMute = false; this.wait(false); this.applyMute(); next(); };

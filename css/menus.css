@@ -71,7 +71,8 @@ kbd{background:rgba(255,255,255,.14);border:1px solid var(--line);border-radius:
 
 /* PLAY + QUICK PLAY share one row (QUICK PLAY only vs the bot) */
 .menu .playrow{display:flex;gap:10px}
-.menu .playrow .big{width:auto;flex:1.25;min-width:0;white-space:nowrap}
-.menu .playrow .big.quick{flex:1;font-size:18px;padding:15px 10px;gap:8px;animation:none;background:linear-gradient(180deg,#8fe0ff,#3a9be0);color:#001a2e;box-shadow:0 6px 24px rgba(60,160,255,.4)}
-.menu .playrow .big.quick:hover{background:linear-gradient(180deg,#b0ecff,#5ab4f0)}
-.menu .playrow .big.quick .ic{font-size:17px}
+.menu .playrow .big{width:auto;flex:1;min-width:0;white-space:nowrap}
+.menu .playrow .big.quick{flex:1.25}
+.menu .playrow .big.alt{font-size:18px;padding:15px 10px;gap:8px;animation:none;background:linear-gradient(180deg,#8fe0ff,#3a9be0);color:#001a2e;box-shadow:0 6px 24px rgba(60,160,255,.4)}
+.menu .playrow .big.alt:hover{background:linear-gradient(180deg,#b0ecff,#5ab4f0)}
+.menu .playrow .big.alt .ic{font-size:17px}

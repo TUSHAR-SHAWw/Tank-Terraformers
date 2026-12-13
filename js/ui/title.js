@@ -39,7 +39,7 @@ function buildP2() {
 }
 function modeUI() {
   const m = Cfg.mode, pv = m === 'pvp', pr = m === 'practice';
-  $('#btnQuick').classList.toggle('off', m !== 'ai'); $('#oppBot').classList.toggle('off', m !== 'ai'); $('#oppP2').classList.toggle('off', !pv); $('#oppPr').classList.toggle('off', !pr); $('#fVol').classList.toggle('off', pr);
+  $('#btnQuick').classList.toggle('off', m !== 'ai'); $('#btnPlay').classList.toggle('alt', m === 'ai'); $('#oppBot').classList.toggle('off', m !== 'ai'); $('#oppP2').classList.toggle('off', !pv); $('#oppPr').classList.toggle('off', !pr); $('#fVol').classList.toggle('off', pr);
   $('#lblOpp').textContent = pv ? 'PLAYER 2' : pr ? 'PRACTICE' : 'OPPONENT'; $('#lblName').textContent = pv ? 'PLAYER 1 NAME' : 'YOUR NAME'; $('#lblTank').textContent = pv ? 'PLAYER 1 TANK' : 'YOUR TANK';
   $('#playTxt').textContent = pv ? 'PLAY · P v P' : pr ? 'PRACTICE' : 'PLAY';
   $('#p2Blurb').textContent = 'Same device, taking turns. Offline, no coins earned.';

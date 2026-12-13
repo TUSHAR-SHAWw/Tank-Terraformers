@@ -6,13 +6,10 @@
    CrazyGames' list of domains comes from their "Sitelock" docs; a domain matches itself and all its subdomains (so crazygames.com covers www., game-files., app. and so on). */
 var Sitelock = (function () {
   var CG = ['crazygames.com', 'crazygames.fr', 'crazygames.co.id', 'crazygames.cz', 'crazygames.dk', 'crazygames.hu', 'crazygames.nl', 'crazygames.no', 'crazygames.pl', 'crazygames.com.br', 'crazygames.ro', 'crazygames.fi', 'crazygames.se', 'crazygames.ru', 'crazygames.com.ua', 'crazygames.at', 'crazygames.jp', 'crazygames.pt', 'crazygames.vn', 'crazygames.com.vn', 'crazygames.co.kr', '1001juegos.com'];
-  /* PLACEHOLDERS: other sites that may run the game. Replace the examples with your real domains (no https://, no path) or delete the lines you do not need. */
-  var EXTRA = [
-    'your-website.example',   // PLACEHOLDER: your own site, for example 'mygame.com'
-    'your-game.itch.zone'     // PLACEHOLDER: itch.io serves HTML5 games from *.itch.zone (use 'itch.zone' to allow all of it)
-  ];
+  /* Other sites that may run the game (no https://, no path), for example 'mygame.com'. Empty for now: only CrazyGames and localhost can run it. */
+  var EXTRA = [];
   var DEV = ['localhost', '127.0.0.1', '::1', '[::1]'];   // your own testing
-  var GAME_URL = 'https://www.crazygames.com/';           // PLACEHOLDER: link in the message; put your game's CrazyGames page here once it is live
+  var GAME_URL = 'https://www.crazygames.com/';           // link in the 'only on CrazyGames' message; put the game's own CrazyGames page here once it is live
   function inList(h, list) { h = (h || '').toLowerCase(); for (var i = 0; i < list.length; i++) { var d = list[i]; if (h === d || h.slice(-(d.length + 1)) === '.' + d) return true; } return false; }
   function hostOf(u) { try { return new URL(u).hostname; } catch (e) { return ''; } }
   var h = location.hostname, ok = inList(h, CG) || inList(h, EXTRA) || inList(h, DEV);
@@ -117,8 +114,8 @@ var Loading = (function () {
     <p class="tag">Two tanks, one hill, forty-six weapons. Draft your arsenal, read the wind, and reshape the battlefield one crater at a time.</p>
     <div class="menu">
       <div class="playrow">
-        <button class="big" id="btnPlay"><span class="ic">▶</span><span id="playTxt">PLAY</span></button>
         <button class="big quick" id="btnQuick" title="Skips the weapon draft: weapons are picked for you and the battle starts right away"><span class="ic">⚡</span>QUICK PLAY</button>
+        <button class="big" id="btnPlay" title="Pick your own weapons first"><span class="ic">▶</span><span id="playTxt">PLAY</span></button>
       </div>
       <div class="mgrid">
         <button class="tile" id="btnShop"><span class="ic">🛒</span>SHOP</button>
