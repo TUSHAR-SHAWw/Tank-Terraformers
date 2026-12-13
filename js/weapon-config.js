@@ -294,10 +294,10 @@ const WEAPON_CFG = {
     blastPts: 12,                  // points at the centre of that blast
     lineCount: 9,                  // blasts on EACH side of the impact
     spacing: 20,                   // distance between blasts
-    delayStep: .04,                // seconds between neighbouring blasts
+    delayStep: .09,                // seconds between neighbouring blasts
     searchHeight: 70,              // how far above the impact it looks for the ground
     segmentRadius: 21,             // blast radius of each blast in the line
-    segmentPts: 15,                // points of each blast in the line
+    segmentPts: 25,                // points of each blast in the line
   },
   /* Scatter Pop */
   scatter: {
@@ -581,15 +581,15 @@ const WEAPON_CFG = {
   magma: {
     enabled: true, starter: false, price: null,
     damage: 1, radius: 1, kick: 1,
-    ratingPower: 100, ratingBlast: 30, aiValue: 62, aiReach: 90,
+    ratingPower: 100, ratingBlast: 30, aiValue: 80, aiReach: 90,
     speed: 1, gravity: 1, wind: 1, hitRadius: 3,
-    blastRadius: 34,               // radius of the shell's own blast
-    blastPts: 14,                  // points at the centre of that blast
-    blobs: 28,                     // lava blobs sprayed
+    blastRadius: 20,               // radius of the shell's own blast
+    blastPts: 20,                  // points at the centre of that blast
+    blobs: 40,                     // lava blobs sprayed
     blobSpeedMin: 60,              // slowest blob
-    blobSpeed: 220,                // fastest blob
-    burnTimeMin: 4.5,              // shortest burn (seconds)
-    burnTimeMax: 6.2,              // longest burn (seconds)
+    blobSpeed: 156,                // fastest blob
+    burnTimeMin: 3,                // shortest burn (seconds)
+    burnTimeMax: 4,                // longest burn (seconds)
     blobSizeMin: 3.6,              // smallest blob
     blobSizeMax: 5,                // largest blob
     burnPerSecond: 4,              // points per second to a tank touching a blob
@@ -653,7 +653,7 @@ const WEAPON_CFG = {
     enabled: true, starter: false, price: null,
     damage: 1, kick: 1,
     ratingPower: 56, ratingBlast: 20, aiValue: 66, aiReach: 20,
-    pierceDepth: 300,              // pixels of rock the beam bores through
+    pierceDepth: 600,              // pixels of rock the beam bores through
     carveRadius: 9,                // width of the tunnel it cuts
     hitPts: 56,                    // points per tank hit
     hitLift: 200,                  // upward speed given to each tank
@@ -685,14 +685,14 @@ const WEAPON_CFG = {
     duration: 4.2,                 // seconds before it implodes
     pullRange: 290,                // range of the pull on tanks
     airPull: 700,                  // pull on airborne tanks
-    groundPull: 100,               // pull on tanks on the ground
+    groundPull: 200,               // pull on tanks on the ground
     coreRange: 48,                 // tanks this close to the centre take damage
-    coreDps: 6,                    // points per second inside the core
+    coreDps: 8,                    // points per second inside the core
     shellPullRange: 230,           // range of the pull on shells
     shellPull: 900,                // pull on shells
     implodeRadius: 52,             // radius of the final implosion
     implodePts: 26,                // points of the implosion
-    implodeKick: 1.2,              // knockback of the implosion
+    implodeKick: 2,                // knockback of the implosion
   },
 
   /* ======== TACTICAL ======== */
@@ -701,18 +701,18 @@ const WEAPON_CFG = {
     enabled: true, starter: false, price: null,
     damage: 1, kick: 1,
     ratingPower: 58, ratingBlast: 40, aiValue: 40, aiReach: 110,
-    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    speed: 1, gravity: 1, wind: 1, hitRadius: -10,
     blastRadius: 20,               // radius of the shell's own blast
     blastPts: 6,                   // points at the centre of that blast
-    fuse: 3.4,                     // seconds the twister lives
+    fuse: 4,                       // seconds the twister lives
     crawlSpeed: 115,               // how fast it moves
     carveInterval: .08,            // seconds between bites out of the ground
     carveRadius: 13,               // size of each bite
     reachX: 55,                    // sideways reach on tanks
     reachY: 90,                    // vertical reach on tanks
-    liftForce: 1500,               // upward force on tanks
-    liftMaxSpeed: 340,             // highest upward speed it gives
-    suction: 4,                    // sideways pull towards its centre
+    liftForce: 741,                // upward force on tanks
+    liftMaxSpeed: 582,             // highest upward speed it gives
+    suction: 46,                   // sideways pull towards its centre
     dps: 24,                       // points per second to tanks inside
   },
 
