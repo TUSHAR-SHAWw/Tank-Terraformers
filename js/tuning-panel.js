@@ -292,7 +292,7 @@
         try { for (const o of WEAPONS) applyWeaponCfg(o); } catch (e) { console.warn('[tuning-panel]', e); }
       });
     }
-    const reloadNeeded = L => { const p = L.path.join('/'); return L.R.name === 'TUNE' ? /^(match|models)\/|^economy\/(startCoins|restockCost|stockSize)$/.test(p) : (L.key === 'enabled' || L.key === 'starter') && L.path.length === 2; };
+    const reloadNeeded = L => { const p = L.path.join('/'); return L.R.name === 'TUNE' ? /^(match|models)\/|^economy\/(unlockAll|startCoins|restockCost|stockSize)$/.test(p) : (L.key === 'enabled' || L.key === 'starter') && L.path.length === 2; };
     function setVal(L, v, from) {
       if (typeof v === 'number') v = +v.toPrecision(12);
       if (L.kind === 'numarr') { const a = cur(L); a.length = 0; a.push(...v); } else L.parent[L.key] = v;

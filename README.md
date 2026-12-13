@@ -135,3 +135,7 @@ Every weapon has three procedural (Web Audio, no audio files) voices, defined in
 Burning napalm/magma, acid and bouncing sleet also make ongoing sounds (`SFX.blob`, `SFX.tink`).
 
 To change or add a weapon's sound, edit its line in `PROF_SRC` (`'launch[:k]|flight[:k]|impact[:k]'`, `none` = silent slot, `k` = strength multiplier) or add a new voice to the `FIRE` / `FLY` / `HIT` tables.
+
+## Test switch: unlock everything
+
+`TUNE.economy.unlockAll` in `js/game-config.js` (also a toggle in the tuning panel) unlocks every weapon, tank model and paint for testing and balancing. It never touches the saved progress, so switching it off restores the player's real unlocks. **Set it to `false` before publishing.**
