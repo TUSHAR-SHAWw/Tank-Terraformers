@@ -11,7 +11,7 @@ const THEMES = [
 
 /* ----------------------------------------------------------- TERRAIN */
 const SETTLE_DELAY = .42, SETTLE_MAX = 1.6; // seconds the ground waits after the last change before unsupported chunks let go
-const BEDROCK = 60, GROUND_RAISE = 40; let BED_Y = VH - BEDROCK;   // BEDROCK: unbreakable floor, rows BED_Y..VH-1 can never be carved away. GROUND_RAISE: px every map type's ground is lifted
+const BEDROCK = 60, GROUND_RAISE = 60; let BED_Y = VH - BEDROCK;   // BEDROCK: unbreakable floor, rows BED_Y..VH-1 can never be carved away. GROUND_RAISE: px every map type's ground is lifted
 const MK = [null, [26, 18, 16, .88], [205, 240, 255, .8], [110, 200, 40, .62], [100, 40, 160, .7], [34, 40, 58, .85], [14, 8, 10, .95], [40, 16, 10, .9]];
 const FEAT = [null, [128, 124, 136], [84, 80, 96], [120, 255, 200], [236, 226, 196], [96, 60, 38]];   // 1 rock, 2 dark rock, 3 ore, 4 bone, 5 root
 const ORE = [[120, 255, 200], [255, 190, 70], [140, 225, 255], [255, 120, 50], [100, 255, 235]];

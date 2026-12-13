@@ -109,9 +109,9 @@ const WEAPON_CFG = {
     damage: 1, radius: 1, kick: 1,
     ratingPower: 100, ratingBlast: 64, aiValue: 100, aiReach: 70,
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
-    blastRadius: 64,               // radius of the shell's own blast
+    blastRadius: 80,               // radius of the shell's own blast
     blastPts: 100,                 // points at the centre of that blast
-    blastKick: 1.1,                // knockback
+    blastKick: .28,                // knockback
   },
   /* Mega Nuke */
   mega: {
@@ -119,9 +119,9 @@ const WEAPON_CFG = {
     damage: 1, radius: 1, kick: 1,
     ratingPower: 74, ratingBlast: 132, aiValue: 74, aiReach: 140,
     speed: 1, gravity: 1, wind: 1, hitRadius: 6,
-    blastRadius: 132,              // radius of the shell's own blast
-    blastPts: 74,                  // points at the centre of that blast
-    blastKick: 1.3,                // knockback
+    blastRadius: 200,              // radius of the shell's own blast
+    blastPts: 85,                  // points at the centre of that blast
+    blastKick: .3,                 // knockback
   },
 
   /* ======== BOUNCE ======== */
@@ -751,8 +751,8 @@ const WEAPON_CFG = {
     meteors: 14,                   // meteors
     delayStep: .12,                // seconds between meteors
     areaHalfWidth: 175,            // how wide the shower is (+/-)
-    areaShift: 90,                 // how far the shower is shifted back against its fall direction
-    fallVx: 190,                   // sideways speed of a meteor
+    areaShift: 56,                 // how far the shower is shifted back against its fall direction
+    fallVx: 66,                    // sideways speed of a meteor
     fallVy: 560,                   // downward speed of a meteor
     meteorGravity: .25,            // gravity on meteors
     meteorWind: 0,                 // wind effect on meteors
@@ -769,7 +769,7 @@ const WEAPON_CFG = {
     blastRadius: 6,                // radius of the shell's own blast
     blastPts: 0,                   // points at the centre of that blast
     delay: 1.3,                    // seconds between the mark and the beam
-    beamHalfWidth: 15,             // half the width of the beam
+    beamHalfWidth: 18,             // half the width of the beam
     beamDepth: 85,                 // how far below the surface it cuts
     hitRange: 46,                  // tanks this close (sideways) are hit
     hitPts: 82,                    // points at the centre of the beam
