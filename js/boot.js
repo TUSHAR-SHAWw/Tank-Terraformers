@@ -26,7 +26,7 @@ const CG = {
       addEventListener('pagehide', () => this.flush()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.flush(); });
     } catch (e) { this.on = false; }
   },
-  applyMute() { window.CGMUTE = this.mute || this.adMute; SFX.setVol(Cfg.sfxVol / 100); Music.setVol(Cfg.musicVol / 100); },
+  applyMute() { window.CGMUTE = this.mute || this.adMute; SFX.setMute(window.CGMUTE); SFX.setVol(Cfg.sfxVol / 100); Music.setVol(Cfg.musicVol / 100); },
   game(fn) { if (!this.on) return; try { fn(this.sdk.game); } catch (e) { } },
   loading(on) { this.game(g => on ? g.loadingStart() : g.loadingStop()); },
   // happy moment: celebration on CrazyGames (victory, big volley). Throttled so it never spams.

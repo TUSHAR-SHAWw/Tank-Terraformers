@@ -1,4 +1,4 @@
-# Tank Terraformers v11.3: where things are
+# Tank Terraformers v11.4: where things are
 
 Open `index.html` to play. No build step. Plain scripts sharing one global scope (no import/export).
 Script order in `index.html` matters. A new file needs its own `<script>` tag and should start with `'use strict';`.
@@ -31,6 +31,7 @@ Active only on CrazyGames (or locally with `?useLocalSdk=true`); everywhere else
 - Rewarded cooldown: after a whole ad is watched, that button is disabled for 1 minute and shows "ready in m:ss" (`CG.RW_COOLDOWN`, `CG.rwBind`). "Double your coins" and "Free stock" have separate cooldowns. A failed or skipped ad starts none. The timer lives in memory, so reloading the page resets it.
 - While an ad is requested or playing, `#adwait` blocks every click and `CG.adBusy` blocks the keyboard until `adFinished` / `adError` (120 s safety net).
 - QUICK PLAY is the main title button (first, orange, bigger; bot mode only): it drafts for you and starts the battle in one click (`Shop.quick()`, called from `startMatch(true)`), so new players are in gameplay after one click as CrazyGames' Full Launch rule asks. PLAY (second, blue) keeps the normal draft screen; in P v P and Practice, where QUICK PLAY is hidden, PLAY gets the main look (`alt` class toggled in `ui/title.js`). Tutorial and P v P always use the draft screen.
+- Audio is muted during ads (and by the SDK `muteAudio` setting) at one point: `SFX.setMute()` closes the last gain node before the speakers, so music, SFX and the music duck on explosions are all silent (before 11.4 an explosion during an ad could bring the music back).
 - Audio is muted during ads; the battle pauses and audio suspends when the tab is hidden.
 - Phones in landscape get a larger HUD (`--hu` in ui/stage.js) and a phone layout for title, draft and shop (`css/phone.css`, class `phone` on `#stage`, set in `fit()`). Desktop and tablets never get it.
 

@@ -3,7 +3,7 @@
 /* ------------------------------------------------------------- AUDIO */
 const SFX = (() => {
   const SFX_GAIN = 2.2;   // master SFX level (was 0.55; x4 louder). Music has its own gain and is not affected
-  let ac = null, master = null, bus = null, nbuf = null, muted = false, sfxVol = 1;
+  let ac = null, master = null, fin = null, bus = null, nbuf = null, muted = false, sfxVol = 1;
   const last = {};
   function init() {
     if (ac) return;
@@ -11,7 +11,9 @@ const SFX = (() => {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       master = ac.createGain(); master.gain.value = SFX_GAIN * sfxVol * (window.CGMUTE ? 0 : 1);
       const comp = ac.createDynamicsCompressor();
-      master.connect(comp); comp.connect(ac.destination); bus = comp;
+      /* fin = last gain before the speakers: SFX and music both pass through it, so CrazyGames mute / ad mute silences everything, whatever any sound does on its own */
+      fin = ac.createGain(); fin.gain.value = window.CGMUTE ? 0 : 1;
+      master.connect(comp); comp.connect(fin); fin.connect(ac.destination); bus = comp;
       nbuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = nbuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -166,6 +168,7 @@ const SFX = (() => {
     const [f, y, h] = src.split('|').map(part); return (PROF[id] = { f, y, h });
   }
   return {
+    setMute(m) { if (fin) fin.gain.value = m ? 0 : 1; },
     init, resume, get ac() { return ac; }, get out() { return bus; }, setVol(v) { sfxVol = v; if (master) master.gain.value = SFX_GAIN * v * (window.CGMUTE ? 0 : 1); },
     toggle() { muted = !muted; return muted; },
     get muted() { return muted; },
@@ -256,6 +259,6 @@ const Music = (() => {
     get on() { return on; }, setVol(v) { vol = v; if (out) { out.gain.cancelScheduledValues(0); out.gain.value = .6 * v * (window.CGMUTE ? 0 : 1); } },
     setMode(m) { mode = m; if (on && !timer && ready()) { next = SFX.ac.currentTime + .1; step = 0; timer = setInterval(sched, 60); } },
     toggle() { on = !on; if (!on) { clearInterval(timer); timer = null; } return on; },
-    duck() { if (!out) return; const t = SFX.ac.currentTime, g = out.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.2 * vol, t + .02); g.linearRampToValueAtTime(.6 * vol, t + .7); }
+    duck() { if (!out) return; const t = SFX.ac.currentTime, g = out.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.2 * vol, t + .02); g.linearRampToValueAtTime(.6 * vol * (window.CGMUTE ? 0 : 1), t + .7); }
   };
 })();
