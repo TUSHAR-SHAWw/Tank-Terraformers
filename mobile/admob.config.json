@@ -1,0 +1,4 @@
+{
+  "_readme": "Google's public TEST AdMob app id. Real builds take the real one from the ADMOB_APP_ID environment variable (a GitHub secret in CI). Unit ids are not here: they are build settings, see docs/ANDROID.md.",
+  "appId": "ca-app-pub-3940256099942544~3347511713"
+}

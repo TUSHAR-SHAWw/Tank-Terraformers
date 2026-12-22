@@ -1,0 +1,46 @@
+{
+  "_readme": "Each target is the game's own files (index.html, css/, fonts/, js/) plus that platform's folder. 'blocks' fill the <!-- platform:NAME:begin/end --> markers in index.html. Edit the game normally; add a script to a platform by listing it here.",
+  "common": {
+    "copy": [
+      "css",
+      "fonts",
+      "js"
+    ],
+    "exclude": [
+      "js/tuning-panel.js"
+    ]
+  },
+  "crazygames": {
+    "folder": "platform/crazygames",
+    "blocks": {
+      "early": [
+        "platform/crazygames/sitelock.js"
+      ],
+      "sdk": [
+        "https://sdk.crazygames.com/crazygames-sdk-v3.js"
+      ],
+      "scripts": [
+        "platform/crazygames/cg.js"
+      ]
+    },
+    "out": "dist/crazygames",
+    "zip": "dist/Tank_Terraformers_crazygames.zip"
+  },
+  "android": {
+    "folder": "platform/android",
+    "blocks": {
+      "early": [
+        "platform/android/early.js"
+      ],
+      "sdk": [],
+      "scripts": [
+        "platform/android/config.js",
+        "platform/android/cg.js",
+        "platform/android/app.js",
+        "platform/android/overrides.js"
+      ]
+    },
+    "inlineConfig": true,
+    "out": "dist/android/www"
+  }
+}

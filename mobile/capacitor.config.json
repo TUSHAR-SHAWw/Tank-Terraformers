@@ -1,0 +1,7 @@
+{
+  "appId": "com.crezolutionstudio.tankterraformers",
+  "appName": "Tank Terraformers",
+  "webDir": "../dist/android/www",
+  "android": { "allowMixedContent": false },
+  "backgroundColor": "#04040c"
+}
