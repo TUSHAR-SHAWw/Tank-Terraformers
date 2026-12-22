@@ -1,0 +1,7 @@
+node_modules/
+dist/
+mobile/android/
+mobile/package-lock.json.bak
+*.keystore
+*.jks
+.DS_Store
