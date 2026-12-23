@@ -28,14 +28,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with: { fetch-depth: 0 }          # full history + tags: the checks compare against the v11.4 release
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - name: Build both web targets
         run: node build/build.mjs --target all
-      - name: Verify (CrazyGames build must equal the v11.4 release)
-        run: |
-          if git rev-parse -q --verify refs/tags/v11.4 >/dev/null; then node build/verify.mjs --against v11.4; else echo "tag v11.4 not found, running the basic checks only"; node build/verify.mjs; fi
+      - name: Verify the builds
+        run: node build/verify.mjs
       - name: The build must not have changed any source file
         run: git diff --exit-code && test -z "$(git status --porcelain)"
       - uses: actions/upload-artifact@v7

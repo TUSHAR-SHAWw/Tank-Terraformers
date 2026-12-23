@@ -4,7 +4,7 @@ You edit the game files (`index.html`, `css/`, `js/`, `fonts/`) as normal. Every
 
 | Output | Where to get it | What it is |
 |---|---|---|
-| **CrazyGames zip** | Actions run → Artifacts → `Tank_Terraformers_crazygames` | The game with the CrazyGames SDK. Checked automatically against the `v11.4` release. |
+| **CrazyGames zip** | Actions run → Artifacts → `Tank_Terraformers_crazygames` | The game with the CrazyGames SDK. Basic safety checks run automatically. |
 | **Android test APK** | Actions run → Artifacts → `Tank_Terraformers_test_apk` | Install on your phone. Uses Google's TEST ads. Download from the GitHub site or app, unzip, open the `.apk`. |
 | **Play Store AAB** | Run the workflow by hand with *release* ticked → Artifacts → `Tank_Terraformers_play_store_aab` | Signed, real ads. Needs the secrets below. |
 
@@ -60,7 +60,7 @@ Every user is treated as a child: ads are requested with child-directed treatmen
 ## If a build fails
 - **"Patch failed: … template"**: Capacitor changed its generated project; the message names the file. Send me the log.
 - **"index.html needs exactly one pair of markers"**: a marker comment was deleted from `index.html`.
-- **"CrazyGames index.html == v11.4 …" FAIL**: a game file changed. Expected when you edit the game on purpose; the check compares against the v11.4 release. Remove `--against v11.4` in the workflow once you no longer want that comparison.
+- **Comparing with a release:** the workflow no longer requires the build to equal `v11.4`, because the game has changed since. To compare by hand, run `node build/verify.mjs --against <tag>`.
 - **Gradle / SDK errors**: copy the red lines from the log of the *Build the APK* step.
 
 ## What is not automated
