@@ -1,1 +1,111 @@
+name: Build
 
+# One source, two outputs. Edit index.html / css / js as normal and push:
+#   - CrazyGames zip      (checked against the v11.4 release)
+#   - Android test APK    (installable on a phone, Google test ads)
+#   - Android Play AAB    (only when you run this workflow by hand with "release" ticked; needs the secrets in docs/ANDROID.md)
+on:
+  push:
+    branches: [main, build-pipeline]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Also build the signed Play Store AAB (needs the repository secrets from docs/ANDROID.md)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  crazygames:
+    name: CrazyGames zip + safety checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }          # full history + tags: the checks compare against the v11.4 release
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Build both web targets
+        run: node build/build.mjs --target all
+      - name: Verify (CrazyGames build must equal the v11.4 release)
+        run: |
+          if git rev-parse -q --verify refs/tags/v11.4 >/dev/null; then node build/verify.mjs --against v11.4; else echo "tag v11.4 not found, running the basic checks only"; node build/verify.mjs; fi
+      - name: The build must not have changed any source file
+        run: git diff --exit-code && test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Tank_Terraformers_crazygames
+          path: dist/Tank_Terraformers_crazygames.zip
+          if-no-files-found: error
+
+  android-debug:
+    name: Android test APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }          # Capacitor 9's CLI needs Node 24
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v4   # installs the SDK tools and accepts the licences, so Gradle can fetch what it needs
+      - name: Build the game for Android (test ads)
+        run: node build/build.mjs --target android
+      - name: Create and patch the Android project
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 0.${{ github.run_number }}
+        run: node mobile/scripts/setup-android.mjs
+      - name: Build the APK
+        working-directory: mobile/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Tank_Terraformers_test_apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  android-release:
+    name: Android Play Store AAB
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    runs-on: ubuntu-latest
+    env:
+      ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+      ADMOB_REWARDED_ID: ${{ secrets.ADMOB_REWARDED_ID }}
+      PRIVACY_URL: ${{ secrets.PRIVACY_URL }}
+      SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v4
+      - name: Restore the signing key
+        env: { KEYSTORE_BASE64: '${{ secrets.KEYSTORE_BASE64 }}' }
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "::error::secret KEYSTORE_BASE64 is missing (see docs/ANDROID.md)"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+      - name: 'Build the game for Android (release build refuses test ids and placeholder URLs)'
+        run: node build/build.mjs --target android --release
+      - name: Create and patch the Android project
+        run: node mobile/scripts/setup-android.mjs
+      - name: Build the signed AAB
+        working-directory: mobile/android
+        run: chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Tank_Terraformers_play_store_aab
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
