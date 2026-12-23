@@ -311,7 +311,7 @@ const T = {
       let steps = Math.floor(c.fy) - c.oy;
       while (steps-- > 0) { if (this.chunkBlocked(c)) { landed = true; break; } c.oy++; }
       if (!landed) continue;
-      this.chunks.splice(ci, 1);
+      this.chunks.splice(ci, 1); this.paintNow = true;
       const off = c.oy * VW, idx = c.idx, mkv = c.mkv;
       for (let k = 0; k < c.n; k++) { const j = idx[k] + off; if (!m[j]) { m[j] = 1; mk[j] = mkv[k]; this.ft[j] = c.ftv[k]; } }
       const n = c.n, cx = (c.x0 + c.x1) / 2, yb = c.y1 + c.oy;
@@ -322,13 +322,13 @@ const T = {
   },
   /** Colour the terrain pixels of columns x0..x1 into d32. Walks row by row (memory-contiguous) and keeps the per-column
       depth state in small arrays; every pixel gets exactly the same arithmetic as the old column-by-column version. */
-  refreshRect(x0, x1) {
+  refreshRect(x0, x1, yFrom = 0) {
     const th = this.theme, m = this.mask, d32 = this.d32, nz = this.noise, lr = this.lr, lg = this.lg, lb = this.lb, sky0 = this.sky0, colN = this.colN;
     const w = x1 - x0 + 1; if (w <= 0) return;
     if (!this.rcD || this.rcD.length < VW) { this.rcD = new Int32Array(VW); this.rcP = new Uint8Array(VW); this.rcT = new Float64Array(VW); this.rcA = new Float64Array(VW); this.rcB = new Float64Array(VW); }
     const dA = this.rcD, pA = this.rcP, tA = this.rcT, sinA = this.rcA, sinB = this.rcB;
     for (let x = x0; x <= x1; x++) { dA[x] = 0; pA[x] = 0; tA[x] = 4 + colN[x] * 4; sinA[x] = Math.sin(x * .011) * 3; sinB[x] = Math.sin(x * .03) * 2; }
-    for (let y = 0; y < VH; y++) {
+    for (let y = yFrom; y < VH; y++) {
       const row = y * VW;
       for (let x = x0; x <= x1; x++) {
         const i = row + x;
@@ -424,14 +424,24 @@ const T = {
     if (this.dirty1 < this.dirty0) return;
     const x0 = Math.max(0, this.dirty0 - 1), x1 = Math.min(VW - 1, this.dirty1 + 1), th = this.theme;
     if (this.lutFor !== th) { this.lutFor = th; for (let d = 0; d < 256; d++) { const t = Math.min(1, d / 230); this.lr[d] = lerp(th.d1[0], th.d2[0], t); this.lg[d] = lerp(th.d1[1], th.d2[1], t); this.lb[d] = lerp(th.d1[2], th.d2[2], t); } }
-    this.refreshRect(x0, x1);
-    const w = x1 - x0 + 1;
-    this.scx.putImageData(this.img, 0, 0, x0, 0, w, VH);
-    this.cx.clearRect(x0, 0, w, VH); this.cx.drawImage(this.sc, x0, 0, w, VH, x0, 0, w, VH);
+    // skip the empty sky: rows that are empty both on screen and in the new terrain stay as they are
+    if (this.topFor !== this.img) { this.topFor = this.img; this.drawnTop = new Int16Array(VW); }   // new buffers: repaint from row 0 once
+    const m = this.mask; let yFrom = VH;
+    for (let x = x0; x <= x1; x++) {
+      const old = this.drawnTop[x]; let y = 0; while (y < VH && !m[y * VW + x]) y++;
+      this.drawnTop[x] = y; if (Math.min(old, y) < yFrom) yFrom = Math.min(old, y);
+    }
+    const w = x1 - x0 + 1, h = VH - yFrom;
+    if (h > 0) {
+      this.refreshRect(x0, x1, yFrom);
+      this.scx.putImageData(this.img, 0, 0, x0, yFrom, w, h);
+      this.cx.clearRect(x0, yFrom, w, h); this.cx.drawImage(this.sc, x0, yFrom, w, h, x0, yFrom, w, h);
+    }
     this.dirty0 = VW; this.dirty1 = -1;
   },
   draw(c) {
-    this.refresh();
+    // repaint the ground at most every second frame; a chunk that has just landed is painted at once so it never blinks out
+    if (this.paintNow || !this.painted) { this.painted = this.dirty1 >= this.dirty0; this.paintNow = false; this.refresh(); } else this.painted = false;
     // only copy the rows that contain ground (the sky part of this layer is empty), with cheap filtering
     const sky = this.getSky(); let top = VH; for (let x = 0; x < VW; x++) if (sky[x] < top) top = sky[x];
     top = Math.max(0, top - 8);
