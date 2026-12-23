@@ -61,7 +61,8 @@ const TUNE = {
      lockMaxDeg  : hard cap on angle error (degrees) for a lock-on shot
      learnStep   : after each miss the bot trims its aim error by this fraction (it "walks shots in")
      learnFloor  : the bot never gets better than this fraction of its normal error from learning alone */
-  ai: { minHitShare: .3, minHitPts: 12, lockNoise: .1, lockMaxDeg: .7, lockMaxPow: 1, learnStep: .12, learnFloor: .45 },
+  ai: { minHitShare: .3, minHitPts: 12, lockNoise: .1, lockMaxDeg: .7, lockMaxPow: 1, learnStep: .12, learnFloor: .45,
+        farDist: 1050 },         // px: further apart than this and the bot drives toward you every turn (normal start is about 820-1020)
 
   /* ---- adaptive difficulty (bot gets better when it is being crushed) -- */
   adaptive: {

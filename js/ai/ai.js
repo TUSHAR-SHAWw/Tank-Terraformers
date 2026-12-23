@@ -159,12 +159,15 @@ const AI = {
     const EDGE_SAFE = 130;
     const enemy = World.enemyOf(me); setMuzzle(me);
     const nearEdge = Math.min(me.x, VW - me.x) < EDGE_SAFE;                                              // already crowding the edge: always try to get back in
-    if (me.fuel <= 1 || (!nearEdge && Math.random() > lvl.moveP)) return null;
+    const FAR = TUNE.ai.farDist, far = Math.abs(enemy.x - me.x) > FAR, toward = Math.sign(enemy.x - me.x);   // very far from the enemy: always close in
+    if (me.fuel <= 1 || (!far && !nearEdge && Math.random() > lvl.moveP)) return null;
     const wind = World.wind * (1 + gauss() * lvl.windErr), stepPx = TUNE.movement.aiStepPx;
     const maxK = Math.floor(Math.min(me.fuel, stepPx * 9) / stepPx);
     let bestScore = -1e9, bestK = 0;
+    // when far, only drives toward the enemy count (or staying put if none of them is safe)
     for (let k = -maxK; k <= maxK; k++) {
       let x = me.x, y = me.y, ok = true; const dir = Math.sign(k);
+      if (far && k !== 0 && dir !== toward) continue;
       for (let i = 0; i < Math.abs(k) * stepPx && ok; i++) { const s = walkStep(x, y, dir, me.climb); if (!s) { ok = false; break; } x = s.x; y = s.y; }
       if (!ok && k !== 0) continue;
       const edgeD = Math.min(x, VW - x); if (k !== 0 && edgeD < 55) continue;                              // never drive to the very edge
@@ -173,7 +176,9 @@ const AI = {
       const hg = enemy.y - y > TUNE.score.highGroundHeight ? 8 : 0;                                          // high ground scores +20%
       const trap = World.zones.some(z => z.life > 0 && Math.abs(x - z.cx) < z.r) ? 25 : 0;                    // stay out of quicksand and glue
       const edgePen = edgeD < EDGE_SAFE ? (EDGE_SAFE - edgeD) * 1.1 : 0;                                    // stay clear of the map edge
-      const score = 100 - s.miss - Math.abs(k) * stepPx / 16 * 2.5 + hg - trap - edgePen + rnd(0, 4);
+      if (far && k !== 0 && trap) continue;
+      const farPen = Math.max(0, Math.abs(enemy.x - x) - FAR);                                              // bots hate being far away
+      const score = (far && k === 0 ? -1e6 : 0) - farPen + 100 - s.miss - Math.abs(k) * stepPx / 16 * 2.5 + hg - trap - edgePen + rnd(0, 4);
       if (score > bestScore) { bestScore = score; bestK = k; }
     }
     return bestK ? { dir: Math.sign(bestK), dist: Math.abs(bestK) * stepPx, x0: me.x } : null;
