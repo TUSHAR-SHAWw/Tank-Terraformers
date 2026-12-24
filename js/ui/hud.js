@@ -34,7 +34,7 @@ function updateHud() {
   setTxt('windtxt', World.windMax === 0 ? 'NO WIND' : `WIND ${w < 0 ? '◀' : w > 0 ? '▶' : ''} ${Math.abs(w).toFixed(1)}`);
   const cp = G.pvp ? me : a, ang = Math.round(cp.angle), pw = Math.round(cp.power);     // 2-player: the control panel follows whoever's turn it is
   setTxt('vAng', ang + '°'); setTxt('vPow', String(pw)); setTxt('vMov', Math.round(cp.fuel / Math.max(1, cp.fuelMax) * 100) + '%');
-  setCls($h('#bottom'), 'bottomHide', 'hide', G.st === 'busy' && Cfg.hidePanel); setTxt('zVal', World.mz.toFixed(1) + '×');   // slide the panel away while a shot is in flight
+  setCls($h('#bottom'), 'bottomHide', 'hide', G.st === 'busy' && Cfg.hidePanel); setTxt('zVal', World.zoomNow().toFixed(1) + '×');   // slide the panel away while a shot is in flight
   const sA = $h('#sAng'), sP = $h('#sPow'), hu = G.human();
   if (sA.disabled !== !hu) sA.disabled = !hu; if (sP.disabled !== !hu) sP.disabled = !hu;
   if (!sA.dataset.drag) { sA.value = 180 - cp.angle; const pa = ((180 - cp.angle) / 3.6) + '%'; if (lastHud.pA !== pa) { lastHud.pA = pa; sA.style.setProperty('--p', pa); } }

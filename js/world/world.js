@@ -16,7 +16,7 @@ const World = {
     T.decorate(); this.makeProps(s1, s2);
     this.tanks = [this.mkTank(0, s1, opts.p0), this.mkTank(1, s2, opts.p1)];
     this.projs.length = 0; this.blobs.length = 0; this.effects.length = 0; this.timers.length = 0; this.zones = [];
-    this.lastLand = [null, null]; this.time = 0; this.acc = 0; this.cam = null; this.mz = 1; this.panFree = false;
+    this.lastLand = [null, null]; this.time = 0; this.acc = 0; this.cam = null; this.mz = 1; this.panFree = false; this.manual = false;
     FX.reset(); this.bgInfo = null;
     this.renderBackground();
     this.initAmbient();
@@ -149,12 +149,18 @@ const World = {
       case 'void': if (r < .3) { const a = rnd(TAU), d = rnd(8, 16); FX.p({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, vx: -Math.cos(a) * 60, vy: -Math.sin(a) * 60, life: .22, size: 1.6, size2: .3, color: pick(['#d08aff', '#7a3aff', '#ffffff']), add: true, alpha: .9 }); } break;
     }
   },
-  zoomBy(f) { if (G.st === 'title') return; this.mz = clamp(this.mz * f, 1, 3); if (this.mz < 1.02) { this.mz = 1; this.panFree = false; } },
-  zoomReset() { this.mz = 1; this.panFree = false; },
+  /* Phone camera: on touch phones the view zooms in by itself as far as both tanks still fit, until the player zooms by hand (⌂ gives it back). */
+  autoCam() { return Stage.phone && COARSE && !this.manual && G.st !== 'title' && G.tanks.length > 1; },
+  autoZoom() { const xs = G.tanks.map(t => t.x); return clamp(VW / (Math.max(...xs) - Math.min(...xs) + 240), 1, 1.3); },
+  zoomNow() { return this.autoCam() && this.cam ? Math.min(this.cam.z, this.autoZoom()) : this.mz; },   // not counting the extra zoom while following a shot
+  takeZoom() { this.mz = this.zoomNow(); this.manual = true; },
+  zoomBy(f) { if (G.st === 'title') return; this.takeZoom(); this.mz = clamp(this.mz * f, 1, 3); if (this.mz < 1.02) { this.mz = 1; this.panFree = false; } },
+  zoomReset() { this.mz = 1; this.panFree = false; this.manual = false; },
   zoomAt(f, sx, sy) {   // wheel zoom: keep the world point under the cursor fixed
     if (G.st === 'title') return;
     const v = this.view, ax = v ? v.ax : VW / 2, ay = v ? v.ay : (this.cam ? this.cam.ay : camAY());
-    const wx = v ? v.cx + (sx - ax) / v.z : sx, wy = v ? v.cy + (sy - ay) / v.z : sy, nz = clamp(this.mz * f, 1, 3);
+    const wx = v ? v.cx + (sx - ax) / v.z : sx, wy = v ? v.cy + (sy - ay) / v.z : sy; this.takeZoom();
+    const nz = clamp(this.mz * f, 1, 3);
     if (nz < 1.02) { this.mz = 1; this.panFree = false; return; }
     this.mz = nz; this.mx = clamp(wx - (sx - ax) / nz, 0, VW); this.my = clamp(wy - (sy - ay) / nz, 0, VH); this.panFree = true;
   },
@@ -163,13 +169,18 @@ const World = {
     const c = this.cam || (this.cam = { z: 1, x: VW / 2, y: VH / 2, tx: VW / 2, ty: VH / 2, hold: 0, ay: camAY() });
     const fz = (G.practice && G.rapid) ? 0 : ({ off: 0, wide: 1.25, close: 1.5 }[Cfg.follow] || 0), mz = G.st === 'title' ? 1 : this.mz;
     if (G.cur !== c.lastCur) { c.lastCur = G.cur; this.panFree = false; }
-    const ps = (G.st === 'title' || !fz) ? [] : this.projs.filter(p => !p.dead && p.x > -100 && p.x < VW + 100);
-    let tz = mz, tx = VW / 2, ty = VH / 2;
+    const auto = this.autoCam(), base = auto ? this.autoZoom() : mz;
+    const ps = (G.st === 'title' || (!fz && !auto)) ? [] : this.projs.filter(p => !p.dead && p.x > -100 && p.x < VW + 100);
+    let tz = base, tx = VW / 2, ty = VH / 2;
+    if (auto) {   // centre between the tanks, keeping the ground at about the same height on screen
+      const xs = G.tanks.map(t => t.x), y = G.tanks.reduce((s, t) => s + t.y, 0) / G.tanks.length;
+      tx = (Math.min(...xs) + Math.max(...xs)) / 2; ty = y - (clamp(y, VH * .35, VH * .57) - c.ay) / base;
+    }
     if (mz > 1.001) { const f = this.panFree ? { x: this.mx, y: this.my } : (G.me ? { x: G.me.x, y: G.me.y - 20 } : { x: VW / 2, y: VH / 2 }); tx = f.x; ty = f.y; }
     if (ps.length) {
       let sx = 0, sy = 0; for (const p of ps) { sx += p.x; sy += p.y; }
-      c.tx = sx / ps.length; c.ty = sy / ps.length; c.hold = .9; tz = Math.max(mz, fz); tx = c.tx; ty = c.ty;
-    } else if (c.hold > 0) { c.hold -= dt; tz = Math.max(mz, fz * .9); tx = c.tx; ty = c.ty; }   // linger on the impact
+      c.tx = sx / ps.length; c.ty = sy / ps.length; c.hold = .9; tz = Math.max(base, fz); tx = c.tx; ty = c.ty;
+    } else if (c.hold > 0) { c.hold -= dt; tz = Math.max(base, fz * .9); tx = c.tx; ty = c.ty; }   // linger on the impact
     c.z += (tz - c.z) * (1 - Math.exp(-dt * (ps.length ? 6 : 3)));
     const kp = 1 - Math.exp(-dt * 11); c.x += (tx - c.x) * kp; c.y += (ty - c.y) * kp;
     c.ay += ((G.st === 'busy' && Cfg.hidePanel ? VH / 2 : camAY()) - c.ay) * (1 - Math.exp(-dt * 8));   // panel hidden → centre the view on the whole screen

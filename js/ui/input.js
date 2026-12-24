@@ -82,7 +82,7 @@ function wireInput() {
   cv.addEventListener('pointerdown', e => {
     SFX.init(); SFX.resume(); if (e.pointerType !== 'mouse') pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 2 && live()) {                                       // second finger: switch from aim/pan to pinch
-      const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: World.mz, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: World.zoomNow(), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
       for (const id of pts.keys()) ignore.add(id); drag = pan = null; return;
     }
     if (ignore.has(e.pointerId) || !live()) return;
@@ -96,7 +96,7 @@ function wireInput() {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && pts.size >= 2) {
       const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, m = toStage((a.x + b.x) / 2, (a.y + b.y) / 2);
-      const f = clamp(pinch.z0 * d / pinch.d, 1, 3) / World.mz;        // total finger spread since the pinch began, so tiny steps still add up
+      const f = clamp(pinch.z0 * d / pinch.d, 1, 3) / World.zoomNow();        // total finger spread since the pinch began, so tiny steps still add up
       World.zoomAt(f, m.x, m.y);
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; World.panBy((mx - pinch.mx) / Stage.s, (my - pinch.my) / Stage.s); pinch.mx = mx; pinch.my = my;   // two-finger drag pans too
       return;

@@ -1,5 +1,6 @@
 'use strict';
 // auto-aim, screen fitting, tooltips, game state G
+const COARSE = matchMedia('(pointer: coarse)').matches;   // touch screen: used by the phone camera
 function autoAim(me, force) {
   if (!me) return; const en = World.enemyOf(me); if (!en) return; if (force) me.manual = false; setMuzzle(me);
   const wp = WMAP[me.sel], mode = wp && wp.ai.mode; let angle, power = me.power;
