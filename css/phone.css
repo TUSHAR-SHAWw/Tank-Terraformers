@@ -74,3 +74,25 @@
 
 #stage.phone #title .menu .playrow{gap:8px}
 #stage.phone #title .menu .playrow .big.alt{font-size:14px;padding:10px 8px;gap:6px}
+
+/* Readability: text that came out under about 12px on a phone screen is made a bit bigger. */
+#stage.phone .pn{font-size:17px}
+#stage.phone .pw{font-size:16px}
+#stage.phone #volley{font-size:16px}
+#stage.phone #windtxt{font-size:17px}
+#stage.phone #windwrap span{font-size:15px}
+#stage.phone #zoomctl b{font-size:18px}
+#stage.phone #ctrl label{font-size:16.5px;letter-spacing:.1em;width:66px}
+#stage.phone .wc span{font-size:15.5px}
+#stage.phone .wc i{font-size:16px}
+#stage.phone #tipPause{font-size:19px}
+#stage.phone #tipPause b{font-size:17px}
+#stage.phone #btnResume,#stage.phone #btnPauseSet,#stage.phone #btnQuit{font-size:21px}
+#stage.phone #title .coinbadge small{font-size:15px}
+#stage.phone #tipTitle{font-size:14.5px}
+#stage.phone #tipTitle b{font-size:13.5px}
+#stage.phone #title .setup .field label,#stage.phone #title .setup .field label *{font-size:14.5px}
+#stage.phone #title .setup .field small{font-size:14px}
+#stage.phone #myTitle,#stage.phone #myCnt,#stage.phone #opTitle,#stage.phone #opCnt{font-size:13px}
+#stage.phone .gc .lk{font-size:13.5px}
+#stage.phone #btnResume{font-size:21px!important}
