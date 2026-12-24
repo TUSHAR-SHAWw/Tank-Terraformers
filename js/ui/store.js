@@ -34,6 +34,7 @@ const Store = {
     $$('#storeTabs .chip').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     $('#sgrid').classList.toggle('small', this.tab === 'paint'); $('#sgrid').classList.toggle('tall', this.tab === 'tanks');
     $('#btnRestock').textContent = 'New stock · ' + RESTOCK_COST; $('#btnRestock').style.display = this.tab === 'weapons' ? '' : 'none'; $('#btnRandomAd').style.display = this.tab === 'weapons' && CG.canOffer() ? '' : 'none'; $('#btnRestockAd').style.display = this.tab === 'weapons' && CG.canOffer() ? '' : 'none'; this.adBtn();
+    $('#btnCoinsAd').style.display = this.tab !== 'weapons' && CG.canOffer() ? '' : 'none';
     if (this.tab === 'paint') return this.renderPaint();
     if (this.tab === 'tanks') return this.renderTanks();
     const own = WEAPONS.filter(w => isOwned(w.id)).length;
@@ -101,6 +102,9 @@ const Store = {
   },
   // the free-stock ad button: normal label, countdown while its cooldown runs, or a notice when an ad blocker is on
   adBtn() {
+    const c = $('#btnCoinsAd');
+    if (CG.adblock) { clearInterval(c._cd); c.disabled = true; c.textContent = '▶ Free coins (blocked by ad blocker)'; }
+    else CG.rwBind(c, 'coins', `▶ +${AD_COINS} coins (ad)`, '▶ Free coins', () => true);
     const b = $('#btnRestockAd'), r = $('#btnRandomAd');
     if (CG.adblock) { clearInterval(b._cd); b.disabled = true; b.textContent = '▶ Free stock (blocked by ad blocker)'; clearInterval(r._cd); r.disabled = true; r.textContent = '▶ Random weapon (blocked by ad blocker)'; }
     else { CG.rwBind(b, 'restock', '▶ Free stock (ad)', '▶ Free stock', () => lockedPool().length > 0); CG.rwBind(r, 'randomWeapon', '▶ Unlock a random weapon (ad)', '▶ Random weapon', () => lockedPool().length > 0); }
@@ -124,11 +128,16 @@ const Store = {
     },
       code => { if (code === 'cooldown' || code === 'busy') this.adBtn(); else if (code === 'adsDisabled' || code === 'adblock') { this.render(); $('#storeInfo').textContent = code === 'adblock' ? 'Ads are blocked by your ad blocker, so the random weapon is unavailable.' : ''; } else $('#storeInfo').textContent = 'No ad available right now. Try again in a moment.'; }, 'randomWeapon');
   },
+  coinsAd() {   // rewarded ad: a few coins towards the next tank or paint
+    CG.rewarded(() => { Save.coins += AD_COINS; Save.earned += AD_COINS; persist(); SFX.pick(); this.render(); $('#storeInfo').textContent = `+${AD_COINS} coins. Thanks for watching!`; },
+      code => { if (code === 'cooldown' || code === 'busy') this.adBtn(); else $('#storeInfo').textContent = 'No ad available right now. Try again in a moment.'; }, 'coins');
+  },
   refreshAd() {   // rewarded ad: a free restock
     if (!lockedPool().length) return;
     CG.rewarded(() => { restock(); SFX.pick(); this.render(); $('#storeInfo').textContent = 'Fresh stock delivered. Thanks for watching!'; },
       code => { if (code === 'cooldown' || code === 'busy') this.adBtn(); else if (code === 'adsDisabled' || code === 'adblock') { this.render(); $('#storeInfo').textContent = code === 'adblock' ? 'Ads are blocked by your ad blocker, so free stock is unavailable.' : ''; } else $('#storeInfo').textContent = 'No ad available right now. Try again in a moment.'; }, 'restock');
   }
 };
+const AD_COINS = 50;
 const closeStore = () => Store.close();
 function countUp(n) { const el = $('#rCoinN'); if (!el) return; const t0 = performance.now(); SFX.hit(true); const step = now => { const k = Math.min(1, (now - t0) / 900); el.textContent = Math.round(n * k); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }

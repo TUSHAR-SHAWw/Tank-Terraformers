@@ -34,6 +34,7 @@ function updateHud() {
   setTxt('windtxt', World.windMax === 0 ? 'NO WIND' : `WIND ${w < 0 ? '◀' : w > 0 ? '▶' : ''} ${Math.abs(w).toFixed(1)}`);
   const cp = G.pvp ? me : a, ang = Math.round(cp.angle), pw = Math.round(cp.power);     // 2-player: the control panel follows whoever's turn it is
   setTxt('vAng', ang + '°'); setTxt('vPow', String(pw)); setTxt('vMov', Math.round(cp.fuel / Math.max(1, cp.fuelMax) * 100) + '%');
+  const fa = $h('#btnFuelAd'), show = canRefuel() ? '' : 'none'; if (fa.style.display !== show) fa.style.display = show;
   setCls($h('#bottom'), 'bottomHide', 'hide', G.st === 'busy' && Cfg.hidePanel); setTxt('zVal', World.zoomNow().toFixed(1) + '×');   // slide the panel away while a shot is in flight
   const sA = $h('#sAng'), sP = $h('#sPow'), hu = G.human();
   if (sA.disabled !== !hu) sA.disabled = !hu; if (sP.disabled !== !hu) sP.disabled = !hu;
@@ -48,4 +49,14 @@ function updateHud() {
   if (!hudEl.ctrlBtns) hudEl.ctrlBtns = $$('#ctrl button');   // same order of writes as before: the control-panel buttons end up following `human`
   for (const btn of hudEl.ctrlBtns) if (btn.disabled !== !human) btn.disabled = !human;
   const tray = $h('#tray'); if (tray.classList.contains('dis') === human) tray.classList.toggle('dis', !human);
+}
+
+/* rewarded ad: one fuel refill per battle, offered against the bot when your tank is nearly out. Never while stuck in glue, quicksand or dirt. */
+function canRefuel() {
+  const me = G.me;
+  return !!me && CG.canOffer() && !G.pvp && !G.practice && G.st === 'aim' && G.human() && !me.fuelAd && me.fuel < me.fuelMax * .25 && !me.entombed && !me.sandN && !World.inZone('glue', me);
+}
+function refuelAd() {
+  const me = G.me; if (!canRefuel()) return;
+  CG.rewarded(() => { if (G.me !== me) return; me.fuelAd = true; me.fuel = me.fuelMax; SFX.pick(); }, () => { }, 'fuel');
 }

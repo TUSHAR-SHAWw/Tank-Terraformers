@@ -120,7 +120,7 @@ function wireInput() {
   $('#btnHelpClose').onclick = () => $('#help').classList.add('off');
   $('#btnStart').onclick = beginBattle; $('#btnAuto').onclick = () => Shop.auto(); $('#btnAutoAll').onclick = () => Shop.pvpAutoAll();
   $('#btnShopBack').onclick = () => { if (G.st !== 'shop') return; if (Coach.on) coachEnd(false); SFX.ui(); toTitle(); };
-  $('#btnAgain').onclick = () => CG.midgame(startMatch); $('#btnMenu').onclick = toTitle;   // midgame ad: only on Rematch (a natural break between battles). Shop / Main menu are navigation: no ad
+  $('#btnCoinsAd').onclick = () => Store.coinsAd(); $('#btnFuelAd').onclick = refuelAd; $('#btnAgain').onclick = () => CG.midgame(startMatch); $('#btnMenu').onclick = toTitle;   // midgame ad: only on Rematch (a natural break between battles). Shop / Main menu are navigation: no ad
   $('#btnPause').onclick = togglePause; $('#btnResume').onclick = togglePause; $('#btnQuit').onclick = toTitle;
   $('#btnSettings').onclick = $('#btnPauseSet').onclick = openSettings;
   $('#btnSetBack').onclick = closeSettings; $('#btnSetQuit').onclick = () => { closeSettings(); toTitle(); };

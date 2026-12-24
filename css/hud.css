@@ -102,3 +102,4 @@
 #banner{top:calc(150px*var(--hu));scale:var(--hu);transform-origin:50% 0}
 #fireMini{right:calc((24px + var(--gx)*1px)*var(--hu));bottom:calc(28px*var(--hu));scale:var(--hu);transform-origin:100% 100%}
 #tip{scale:var(--u);transform-origin:0 0}
+#btnFuelAd{position:absolute;left:12px;bottom:100%;margin-bottom:8px;padding:8px 14px;font-size:18px;font-weight:800;border-radius:12px;pointer-events:auto}

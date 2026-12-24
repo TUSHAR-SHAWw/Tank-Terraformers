@@ -72,6 +72,7 @@ var Loading = (function () {
     </div>
     <div id="zoomctl"><button id="zIn" title="Zoom in (+ / mouse wheel)">+</button><b id="zVal">1.0×</b><button id="zOut" title="Zoom out (−)">−</button><button id="zReset" title="Reset view (Z)">⌂</button></div>
     <div id="bottom">
+      <button id="btnFuelAd" class="adbtn" style="display:none">▶ Refill fuel (ad)</button>
       <div id="ctrl">
         <div class="row"><label>ANGLE</label><button data-a="ang+" title="Aim left (←)">◀</button><input type="range" id="sAng" min="0" max="360" step="1" value="125" style="--c1:#4ad8ff;--c2:#b07aff"><button data-a="ang-" title="Aim right (→)">▶</button><b id="vAng">55°</b></div>
         <div class="row"><label>POWER</label><button data-a="pow-" title="Less power (↓)">−</button><input type="range" id="sPow" min="5" max="100" step="1" value="55" style="--c1:#7aff9a;--c2:#ff8a4a"><button data-a="pow+" title="More power (↑)">+</button><b id="vPow">55</b></div>
@@ -150,7 +151,7 @@ var Loading = (function () {
     <div class="coinbadge" id="storeBal" style="right:36px;top:26px"><u class="coin"></u><span id="storeCoin">0</span></div>
     <div id="sgrid"></div>
     <div id="storeInfo">Hover a weapon for details. Bought weapons unlock permanently for your drafts.</div>
-    <footer><button id="btnRestock">New stock · 100</button><button id="btnRestockAd" class="adbtn" style="display:none">▶ Free stock (ad)</button><button id="btnRandomAd" class="adbtn" style="display:none">▶ Unlock a random weapon (ad)</button><button class="big" id="btnStoreBack">BACK</button></footer>
+    <footer><button id="btnRestock">New stock · 100</button><button id="btnRestockAd" class="adbtn" style="display:none">▶ Free stock (ad)</button><button id="btnRandomAd" class="adbtn" style="display:none">▶ Unlock a random weapon (ad)</button><button id="btnCoinsAd" class="adbtn" style="display:none">▶ Free coins (ad)</button><button class="big" id="btnStoreBack">BACK</button></footer>
   </div>
   </section>
 

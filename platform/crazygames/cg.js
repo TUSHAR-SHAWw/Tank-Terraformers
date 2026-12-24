@@ -101,7 +101,7 @@ const CG = {
     try { this.sdk.ad.requestAd('midgame', { adStarted: () => { this.adMute = true; this.applyMute(); }, adFinished: () => fin(), adError: e => fin(e) }); } catch (e) { fin(); }
   },
   // rewarded: ok() only when the player watched the whole ad; fail(code) otherwise ('adsDisabled', 'adblock', 'unfilled', 'adCooldown', 'other', 'busy')
-  RW_COOLDOWN: 60000, rwAt: { double: -1e9, restock: -1e9, randomWeapon: -1e9 },   // each rewarded button has its own cooldown, started when the player has watched a whole ad
+  RW_COOLDOWN: 60000, rwAt: { double: -1e9, restock: -1e9, randomWeapon: -1e9, coins: -1e9, fuel: -1e9 },   // each rewarded button has its own cooldown, started when the player has watched a whole ad
   rwLeft(k) { return Math.max(0, this.rwAt[k] + this.RW_COOLDOWN - performance.now()); },
   // keeps a rewarded button in step with its cooldown: disabled with "ready in m:ss" while waiting, normal label (enabled if ready() says so) afterwards
   rwBind(btn, k, label, short, ready) {
