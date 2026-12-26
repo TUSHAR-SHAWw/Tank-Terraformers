@@ -5,3 +5,4 @@ mobile/package-lock.json.bak
 *.keystore
 *.jks
 .DS_Store
+server/node_modules/
