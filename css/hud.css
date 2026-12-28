@@ -54,8 +54,8 @@
 #pips .fuel{width:100%;max-width:260px;height:18px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
 #pips .fuel i{display:block;height:100%;border-radius:9px;background:linear-gradient(180deg,#ffd27a,#ff9a3a);box-shadow:0 0 8px rgba(255,160,60,.55)}
 #pips .fuel.low i{background:linear-gradient(180deg,#ff8a7a,#ff4a3a);box-shadow:0 0 8px rgba(255,80,60,.6)}
-#tray{flex:1;display:flex;flex-wrap:nowrap;gap:6px;align-items:stretch;justify-content:flex-start;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;padding-bottom:6px}
-#tray::-webkit-scrollbar{height:5px}#tray::-webkit-scrollbar-thumb{background:rgba(255,255,255,.35);border-radius:3px}#tray::-webkit-scrollbar-track{background:transparent}
+#tray{flex:1;display:flex;flex-wrap:nowrap;gap:6px;align-items:stretch;justify-content:flex-start;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x;padding-bottom:6px}
+
 .wc{position:relative;flex:0 0 96px;width:96px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 4px 5px;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer;transition:transform .1s,border-color .15s,background .15s,box-shadow .15s}
 .wc:hover{background:var(--panel2);border-color:rgba(255,255,255,.34)}
 .wc.sel{border-color:var(--c,#fff);box-shadow:0 0 0 1px var(--c),0 0 18px -3px var(--c);background:var(--panel2)}

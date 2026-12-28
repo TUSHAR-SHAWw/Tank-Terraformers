@@ -8,7 +8,7 @@
 #tankPrev{width:132px;height:84px;flex:none;background:radial-gradient(ellipse at 50% 100%,rgba(74,216,255,.2),rgba(255,255,255,.04));border:1px solid var(--line);border-radius:12px}
 .tp-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
 .tp-col .chip{padding:5px 11px;font-size:14px}
-#swatches{flex-wrap:wrap;gap:8px;box-sizing:border-box;max-height:66px;padding:3px;overflow-y:auto;overflow-x:hidden;flex-shrink:0;align-content:flex-start;scrollbar-width:thin}   /* 2 rows of 26px swatches max, then scroll, so the layout below never moves */
+#swatches{flex-wrap:wrap;gap:8px;box-sizing:border-box;max-height:66px;padding:3px;overflow-y:auto;overflow-x:hidden;flex-shrink:0;align-content:flex-start;}   /* 2 rows of 26px swatches max, then scroll, so the layout below never moves */
 .sw{width:26px;height:26px}
 /* STORE TABS */
 #storeTabs{position:absolute;left:40px;top:28px;display:flex;gap:8px;z-index:3}
@@ -24,7 +24,7 @@
 input{user-select:text;-webkit-user-select:text;-moz-user-select:text}
 
 /* COMPACT HOME SETUP PANEL: stays inside the page (10px gap at the bottom) even with many tanks/paints owned or in P v P; scrolls only as a last resort */
-#title .setup{top:30px;padding:18px 26px;gap:13px;max-height:calc(100% - 40px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+#title .setup{top:30px;padding:18px 26px;gap:13px;max-height:calc(100% - 40px);overflow-y:auto;overflow-x:hidden;}
 #title .setup>*{flex:none}
 #title .setup .field label{margin-bottom:6px;font-size:12.5px}
 #title .setup .fhead{margin-bottom:6px}
@@ -38,6 +38,6 @@ input{user-select:text;-webkit-user-select:text;-moz-user-select:text}
 #title .setup .tp-col{gap:7px}
 #title .setup .chips{gap:6px}
 #title .setup .sw{width:24px;height:24px;border-width:2px}
-#title .setup #swatches,#title .setup #swatches2{gap:7px;padding:2px;max-height:62px;overflow-y:auto;overflow-x:hidden;align-content:flex-start;scrollbar-width:thin}
+#title .setup #swatches,#title .setup #swatches2{gap:7px;padding:2px;max-height:62px;overflow-y:auto;overflow-x:hidden;align-content:flex-start;}
 #title .setup #chModel2{margin-top:7px}
 #title .setup .p2row{gap:12px}

@@ -12,8 +12,8 @@
 .slot{aspect-ratio:1;border-radius:9px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
 .slot.f{border-style:solid;background:rgba(255,255,255,.1)}
 .slot img{width:86%;height:86%}
-#grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:128px;gap:8px;align-content:start;overflow-y:auto;overflow-x:hidden;padding:4px 8px 4px 2px;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
-#grid::-webkit-scrollbar{width:8px}#grid::-webkit-scrollbar-track{background:rgba(255,255,255,.05);border-radius:4px}#grid::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:4px}#grid::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.45)}
+#grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:128px;gap:8px;align-content:start;overflow-y:auto;overflow-x:hidden;padding:4px 8px 4px 2px;touch-action:pan-y;overscroll-behavior:contain;}
+#grid::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.45)}
 .gc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 0;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer;transition:transform .1s,border-color .15s}
 .gc:hover{transform:translateY(-3px);border-color:var(--c)}
 .gc img{width:72px;height:72px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}

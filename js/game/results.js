@@ -114,7 +114,7 @@ function finish() {
     <tr><td>${acc(a)}</td><td>Accuracy</td><td>${acc(b)}</td></tr><tr><td>${Math.round(a.stats.best)}</td><td>Best volley</td><td>${Math.round(b.stats.best)}</td></tr>`;
   const R = TUNE.rewards, mult = R.base + Cfg.diff * R.perLevel, ptsC = Math.max(0, sa) / R.pointsDivisor, bonus = win === null ? R.drawBonus : youWin ? R.winBonus : R.loseBonus, earned = Math.round((ptsC + bonus) * mult);
   if (!pvp) { Save.coins += earned; Save.earned += earned; Save.matches++; if (youWin) Save.wins++; restock(); persist(); }   // friendly 2-player matches give no coins or rank
-  $('#rCoins').innerHTML = `<div style="font-size:30px;font-weight:900;color:#ffd45a"><u class="coin" style="width:26px;height:26px"></u> +<span id="rCoinN">0</span></div><div>${Math.round(ptsC)} from points + ${bonus} ${win === null ? 'draw' : youWin ? 'win' : 'participation'} bonus × ${mult.toFixed(2)} difficulty · balance <span id="rBal">${Save.coins}</span></div>${earned > 0 && CG.canOffer() ? '<button id="btnDouble" class="adbtn"' + (CG.adblock ? ' disabled' : '') + '>▶ Watch an ad: double your coins</button><div id="adNote">' + (CG.adblock ? 'Ads are blocked by your ad blocker, so this bonus is unavailable.' : '') + '</div>' : ''}`;
+  $('#rCoins').innerHTML = `<div style="font-size:30px;font-weight:900;color:#ffd45a"><u class="coin" style="width:26px;height:26px"></u> +<span id="rCoinN">0</span></div><div>${Math.round(ptsC)} from points + ${bonus} ${win === null ? 'draw' : youWin ? 'win' : 'participation'} bonus × ${mult.toFixed(2)} difficulty · balance <span id="rBal">${Save.coins}</span></div>${earned > 0 && CG.canOffer() ? '<button id="btnDouble" class="adbtn"' + (CG.adblock ? ' disabled' : '') + '>Watch an ad: double your coins</button><div id="adNote">' + (CG.adblock ? 'Ads are blocked by your ad blocker, so this bonus is unavailable.' : '') + '</div>' : ''}`;
   if (pvp) $('#rCoins').innerHTML = '<div>Friendly 2-player match · no coins or rank progress</div>';
   const dbl = $('#btnDouble');   // rewarded ad: the player gets the same coins again, once per battle
   if (dbl) dbl.onclick = () => {
@@ -127,7 +127,7 @@ function finish() {
         else { dbl.disabled = false; $('#adNote').textContent = 'No ad available right now. Try again in a moment.'; }
       }, 'double');
   };
-  const bindDbl = () => CG.rwBind(dbl, 'double', '▶ Watch an ad: double your coins', '▶ Double your coins', () => !CG.adblock);
+  const bindDbl = () => CG.rwBind(dbl, 'double', 'Watch an ad: double your coins', 'Double your coins', () => !CG.adblock);
   if (dbl) bindDbl();   // shows the countdown while the 1-minute cooldown of an earlier ad is still running
   setTimeout(() => { if (G.st === 'over') { $('#result').classList.remove('off'); if (!pvp) countUp(earned); } }, 3200);
   startEndFx(win === null ? 'draw' : youWin ? 'win' : 'lose', $('#rSub').textContent); G.hopT = .6; G.endLoser = win ? (win === a ? b : a) : null; G.boomN = win ? 4 : 0; G.boomT = .2;

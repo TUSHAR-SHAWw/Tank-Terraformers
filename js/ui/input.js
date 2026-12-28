@@ -1,4 +1,6 @@
 'use strict';
+// midgame ad before a battle (CG.midgame skips it for new players and runs straight on)
+const startBattle = () => CG.midgame(() => { if (G.st === 'shop') beginBattle(); });
 // keyboard, mouse and touch controls
 /* ------------------------------------------------------------- input */
 const keys = {}; let keyT = {};
@@ -36,7 +38,7 @@ function wireInput() {
   addEventListener('pointerdown', () => { SFX.init(); SFX.resume(); }, true);
   addEventListener('touchend', () => SFX.resume(), true);   // iOS only revives audio inside a user gesture
   // keep the embedding page from scrolling (arrows / space / wheel) - space stays usable inside text fields
-  addEventListener('wheel', e => { const el = e.target && e.target.closest ? e.target : null; if (el && el.closest('#grid')) return; e.preventDefault(); const tr = el && el.closest('#tray'); if (tr) tr.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; }, { passive: false });
+  addEventListener('wheel', e => { const el = e.target && e.target.closest ? e.target : null; for (let n = el; n && n !== document.body; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) return; e.preventDefault(); const tr = el && el.closest('#tray'); if (tr) tr.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; }, { passive: false });
   addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', ' '].includes(e.key) && !(e.key === ' ' && e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) e.preventDefault(); });
   addEventListener('keydown', e => {
     if (typeof Loading !== 'undefined' && Loading.on) return;   // still loading: the game is not ready for input
@@ -55,7 +57,7 @@ function wireInput() {
     if (G.st === 'shop' && k === 'Escape') { if (Coach.on) coachEnd(false); toTitle(); return; }
     if (k === 'Escape' || k === 'p' || k === 'P') { togglePause(); return; }
     if (G.st === 'title' && k === 'Enter') { playClick(); return; }
-    if (G.st === 'shop' && k === 'Enter' && !$('#btnStart').disabled) { beginBattle(); return; }
+    if (G.st === 'shop' && k === 'Enter' && !$('#btnStart').disabled) { startBattle(); return; }
     if (k === 'm' || k === 'M') { toggleMute(); return; }
     if (!G.human() || G.paused) return;
     const fine = e.shiftKey;
@@ -110,7 +112,7 @@ function wireInput() {
   cv.addEventListener('wheel', e => { if (!live()) return; e.preventDefault(); const p = toStage(e.clientX, e.clientY); World.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   // menus
-  $('#btnPlay').onclick = playClick; $('#btnQuick').onclick = () => { SFX.init(); startMatch(true); };
+  $('#btnPlay').onclick = playClick; $('#btnQuick').onclick = () => { SFX.init(); CG.midgame(() => { if (G.st === 'title') startMatch(true); }); };
   $('#btnShop').onclick = () => Store.open('weapons'); $$('#storeTabs .chip').forEach(b => b.onclick = () => Store.setTab(b.dataset.tab)); $('#btnMoreTanks').onclick = () => Store.open('paint'); $('#btnStoreBack').onclick = closeStore; $('#btnRestock').onclick = () => Store.refresh(); $('#btnRestockAd').onclick = () => Store.refreshAd(); $('#btnRandomAd').onclick = () => Store.randomWeaponAd();
   $('#btnResShop').onclick = () => { toTitle(); Store.open(); };   // navigation buttons never show an ad
   $('#btnTut').onclick = () => { Save.coachDraft = false; Save.coachBattle = false; Save.coachPractice = false; persist(); G.tutorial = true; playClick(); };
@@ -118,7 +120,7 @@ function wireInput() {
   $('#btnAuto2').onclick = e => { e.currentTarget.blur(); if (G.human()) { autoAim(G.me, true); SFX.tick(); FX.text(G.me.x, G.me.y - 70, 'AUTO-AIM', '#ffffff', 17, .9); } };
   $('#btnHow').onclick = () => $('#help').classList.remove('off');
   $('#btnHelpClose').onclick = () => $('#help').classList.add('off');
-  $('#btnStart').onclick = beginBattle; $('#btnAuto').onclick = () => Shop.auto(); $('#btnAutoAll').onclick = () => Shop.pvpAutoAll();
+  $('#btnStart').onclick = startBattle; $('#btnAuto').onclick = () => Shop.auto(); $('#btnAutoAll').onclick = () => Shop.pvpAutoAll();
   $('#btnShopBack').onclick = () => { if (G.st !== 'shop') return; if (Coach.on) coachEnd(false); SFX.ui(); toTitle(); };
   $('#btnCoinsAd').onclick = () => Store.coinsAd(); $('#btnFuelAd').onclick = refuelAd; $('#btnAgain').onclick = () => CG.midgame(startMatch); $('#btnMenu').onclick = toTitle;   // midgame ad: only on Rematch (a natural break between battles). Shop / Main menu are navigation: no ad
   $('#btnPause').onclick = togglePause; $('#btnResume').onclick = togglePause; $('#btnQuit').onclick = toTitle;

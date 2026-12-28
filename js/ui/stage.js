@@ -22,7 +22,7 @@ const safeProbe = (() => { const d = document.createElement('div'); d.style.cssT
    (extra terrain generated on both sides, extra sky on top). Smaller windows shrink everything evenly so 1280x720 always fits.
    The world is rebuilt at the start of every new map (World.reset); resizing mid-match only rescales the current map. */
 const camAY = () => VH - 388 * Stage.hu;   // zoom anchor: the gap between the top bar and the bottom panel (332 on the old 720-tall screen)
-const WORLD = { minW: 1280, minH: 720, maxW: 2520, maxH: 1080, maxAspect: 21 / 9 };
+const WORLD = { minW: 1280, minH: 720, maxW: 2520, maxH: 1080, maxAspect: 2.6 };
 /* Safe area (notches, rounded corners, dynamic island): CrazyGames sets --safe-area-inset-* on the page (inside the app's iframe env() is always 0 on Android),
    the fallback in css/base.css is env() for every other place. The values change on rotation, so they are re-checked after resizes and once a second. */
 let safeSig = '';
@@ -33,7 +33,7 @@ function safeArea() {
   return { sl, st, sr, sb, aw: Math.max(200, innerWidth - sl - sr), ah: Math.max(120, innerHeight - st - sb) };
 }
 function wantedWorld() {
-  const a = safeArea(), W = WORLD, fitMin = Math.min(a.aw / W.minW, a.ah / W.minH);
+  const a = { aw: innerWidth, ah: innerHeight }, W = WORLD, fitMin = Math.min(a.aw / W.minW, a.ah / W.minH);
   const s = fitMin < 1 ? fitMin : Math.max(1, a.aw / W.maxW, a.ah / W.maxH);   // <1: small window, shrink; >1: window larger than the biggest world, enlarge
   const h = Math.min(W.maxH, a.ah / s), w = Math.min(W.maxW, a.aw / s, h * W.maxAspect);   // landscape only; anything wider than 21:9 gets side bars
   return { w: Math.max(W.minW, Math.floor(w)), h: Math.max(W.minH, Math.floor(h)) };
@@ -43,7 +43,7 @@ function applyWorldSize() {
   Live.pending = false; const d = wantedWorld(); VW = d.w; VH = d.h; T.init(); fit();
 }
 function fit() {
-  const a = safeArea(), aw = a.aw, ah = a.ah; safeSig = safeSigOf(a);
+  const a = safeArea(), aw = innerWidth, ah = innerHeight; safeSig = safeSigOf(a);
   const s = Math.min(aw / VW, ah / VH); Stage.s = s;
   stage.style.width = VW + 'px'; stage.style.height = VH + 'px';
   // UI scale: menus and HUD are designed for 1280x720; on a bigger world they scale up evenly (see css/base.css)
@@ -58,7 +58,11 @@ function fit() {
   Stage.phone = phone; Stage.cs = phone ? pk : u; stage.classList.toggle('phone', phone);
   stage.style.setProperty('--fs', (phone ? pk : u).toFixed(4)); stage.style.setProperty('--cs', Stage.cs.toFixed(4));
   stage.style.setProperty('--fw', (phone ? VW / pk : fw).toFixed(1)); stage.style.setProperty('--fh', phone ? (VH / pk).toFixed(1) : '720');
-  stage.style.transform = `translate(${a.sl + (aw - VW * s) / 2}px,${a.st + (ah - VH * s) / 2}px) scale(${s})`;
+  const inset = v => Math.max(0, v) / s, il = inset(a.sl), ir = inset(a.sr), it = inset(a.st), ib = inset(a.sb);
+  for (const [n, v] of [['--sl', il], ['--sr', ir], ['--st', it], ['--sb', ib]]) stage.style.setProperty(n, v.toFixed(1) + 'px');
+  if (phone) { stage.style.setProperty('--fw', ((VW - il - ir) / pk).toFixed(1)); stage.style.setProperty('--fh', ((VH - it - ib) / pk).toFixed(1)); }
+  stage.classList.toggle('short', phone && (VH - it - ib) / pk < 440);
+  stage.style.transform = `translate(${(aw - VW * s) / 2}px,${(ah - VH * s) / 2}px) scale(${s})`;
   // Render the canvas at the screen's real pixel density so tanks, text and effects stay sharp
   // (the stage is CSS-scaled when the window is small or huge, so a 1:1 bitmap would look pixelated).
   const k = Math.min(Stage.cap, Math.max(1, Math.min(s * Math.min(window.devicePixelRatio || 1, 3), 2560 / VW)));

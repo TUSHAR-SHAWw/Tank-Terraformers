@@ -29,6 +29,7 @@ async function launch() {
     await Loading.frames(2);                  // the first frame is on screen behind the loading screen
   } catch (e) { console.error(e); }
   await Loading.done(); CG.loading(false);
+  if (G.st === 'title' && !Save.coachDraft && !Save.coachBattle) { G.tutorial = true; startMatch(); }
 }
 launch();
 /* Pause the battle and silence the audio while the tab is hidden (portal requirement: nothing keeps running in the background). */

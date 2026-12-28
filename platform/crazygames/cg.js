@@ -27,7 +27,7 @@ const CG = {
   // gameplay = a battle that is running (not the title, draft, results, pause or settings)
   /* time spent in battles (gameplayStart to gameplayStop), used to hold back the first midgame ad */
   playedMs() { return (this.playAcc || 0) + (this.playing && this.playSince ? performance.now() - this.playSince : 0); },
-  sync() { const p = (G.st === 'aim' || G.st === 'busy' || G.st === 'ai') && (!G.paused || (G.hidePause && document.hidden));   /* a pause caused only by the tab being hidden is not a gameplayStop */
+  sync() { const p = (G.st === 'aim' || G.st === 'busy' || G.st === 'ai') && (!G.paused || (G.hidePause && document.hidden)) && !Coach.on && !(G.st === 'aim' && !Save.coachBattle && !G.pvp && !G.practice);   /* a pause caused only by the tab being hidden is not a gameplayStop */
     if (p !== this.playing) { if (p) this.playSince = performance.now(); else if (this.playSince) { this.playAcc = (this.playAcc || 0) + performance.now() - this.playSince; this.playSince = 0; } this.playing = p; this.game(g => p ? g.gameplayStart() : g.gameplayStop()); } },
   /* ---- save ----
      On CrazyGames the SDK data module is the only place progress lives, for guests and logged-in players alike (the SDK keeps guest data in the browser and
@@ -67,10 +67,12 @@ const CG = {
     initSave(sc == null ? '{}' : sc);
   },
   // login / logout while the game is open: the SDK swaps the data (account <-> guest) and normally reloads the game on login. Until the new data is read nothing from the old session is written back.
-  // a logged-in player gets their CrazyGames username (without the .XXXX tag, 12 letters at most) as the default name; a name they typed themselves is never replaced
-  nameFrom(user) {
-    const n = user && typeof user.username === 'string' ? user.username.split('.')[0].trim().slice(0, 12) : '';
-    if (n && Cfg.name === 'Player') { Cfg.name = n; saveCfg(); }
+  // names are never typed on CrazyGames: logged-in players use their username, guests get a random name (no profanity possible)
+  lockNames: true, userName: '',
+  nameFrom(user) { this.userName = user && typeof user.username === 'string' ? user.username.split('.')[0].trim().slice(0, 16) : ''; },
+  applyName() {
+    if (!/^(Rookie|Gunner|Digger|Blaster|Crater)\d{3}$/.test(Cfg.guest || '')) Cfg.guest = pick(['Rookie', 'Gunner', 'Digger', 'Blaster', 'Crater']) + rint(100, 999);
+    Cfg.name = this.userName || Cfg.guest; Cfg.name2 = 'Player 2'; saveCfg();
   },
   authChanged(user) {
     const now = !!user; if (now === this.loggedIn) return; this.loggedIn = now;

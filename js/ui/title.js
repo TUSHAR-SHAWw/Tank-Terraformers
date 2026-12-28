@@ -11,6 +11,7 @@ function chips(el, items, get, set) {
 }
 function buildTitle() {
   updateCoinUI(); showStratTip('#tipTitle');
+  if (CG.lockNames) { CG.applyName(); $('#inName').readOnly = $('#inName2').readOnly = true; }
   $('#inName').value = Cfg.name;
   $('#inName').oninput = e => { Cfg.name = e.target.value.slice(0, 12) || 'Player'; saveCfg(); };
   const tb = () => { const m = MODEL_BY_ID[Cfg.model], p = PAINT_BY_ID[Cfg.paint]; $('#tankBlurb').textContent = `${m.name}: ${m.perk}  ·  Paint: ${p.name}`; };

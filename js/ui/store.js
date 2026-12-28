@@ -103,11 +103,11 @@ const Store = {
   // the free-stock ad button: normal label, countdown while its cooldown runs, or a notice when an ad blocker is on
   adBtn() {
     const c = $('#btnCoinsAd');
-    if (CG.adblock) { clearInterval(c._cd); c.disabled = true; c.textContent = '▶ Free coins (blocked by ad blocker)'; }
-    else CG.rwBind(c, 'coins', `▶ +${AD_COINS} coins (ad)`, '▶ Free coins', () => true);
+    if (CG.adblock) { clearInterval(c._cd); c.disabled = true; c.textContent = 'Free coins (blocked by ad blocker)'; }
+    else CG.rwBind(c, 'coins', `+${AD_COINS} coins (ad)`, 'Free coins', () => true);
     const b = $('#btnRestockAd'), r = $('#btnRandomAd');
-    if (CG.adblock) { clearInterval(b._cd); b.disabled = true; b.textContent = '▶ Free stock (blocked by ad blocker)'; clearInterval(r._cd); r.disabled = true; r.textContent = '▶ Random weapon (blocked by ad blocker)'; }
-    else { CG.rwBind(b, 'restock', '▶ Free stock (ad)', '▶ Free stock', () => lockedPool().length > 0); CG.rwBind(r, 'randomWeapon', '▶ Unlock a random weapon (ad)', '▶ Random weapon', () => lockedPool().length > 0); }
+    if (CG.adblock) { clearInterval(b._cd); b.disabled = true; b.textContent = 'Free stock (blocked by ad blocker)'; clearInterval(r._cd); r.disabled = true; r.textContent = 'Random weapon (blocked by ad blocker)'; }
+    else { CG.rwBind(b, 'restock', 'Free stock (ad)', 'Free stock', () => lockedPool().length > 0); CG.rwBind(r, 'randomWeapon', 'Unlock a random weapon (ad)', 'Random weapon', () => lockedPool().length > 0); }
   },
   reveal(wp) {   // big "you got this weapon" card after the random-weapon ad
     const old = $('#rwReveal'); if (old) old.remove();

@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/menus.css">
 <link rel="stylesheet" href="css/store.css">
 <link rel="stylesheet" href="css/tutorial.css">
+<link rel="stylesheet" href="css/fixes.css">
 <link rel="stylesheet" href="css/perf-monitor.css">
 <link rel="stylesheet" href="css/tank-picker.css">
 <link rel="stylesheet" href="css/phone.css">
@@ -72,7 +73,7 @@ var Loading = (function () {
     </div>
     <div id="zoomctl"><button id="zIn" title="Zoom in (+ / mouse wheel)">+</button><b id="zVal">1.0×</b><button id="zOut" title="Zoom out (−)">−</button><button id="zReset" title="Reset view (Z)">⌂</button></div>
     <div id="bottom">
-      <button id="btnFuelAd" class="adbtn" style="display:none">▶ Refill fuel (ad)</button>
+      <button id="btnFuelAd" class="adbtn" style="display:none">Refill fuel (ad)</button>
       <div id="ctrl">
         <div class="row"><label>ANGLE</label><button data-a="ang+" title="Aim left (←)">◀</button><input type="range" id="sAng" min="0" max="360" step="1" value="125" style="--c1:#4ad8ff;--c2:#b07aff"><button data-a="ang-" title="Aim right (→)">▶</button><b id="vAng">55°</b></div>
         <div class="row"><label>POWER</label><button data-a="pow-" title="Less power (↓)">−</button><input type="range" id="sPow" min="5" max="100" step="1" value="55" style="--c1:#7aff9a;--c2:#ff8a4a"><button data-a="pow+" title="More power (↑)">+</button><b id="vPow">55</b></div>
@@ -93,7 +94,7 @@ var Loading = (function () {
     <p class="tag">Two tanks, one hill, forty-six weapons. Draft your arsenal, read the wind, and reshape the battlefield one crater at a time.</p>
     <div class="menu">
       <div class="playrow">
-        <button class="big quick" id="btnQuick" title="Skips the weapon draft: weapons are picked for you and the battle starts right away"><span class="ic">⚡</span>QUICK PLAY</button>
+        <button class="big quick" id="btnQuick" title="Skips the weapon draft: weapons are picked for you and the battle starts right away"><span class="ic"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="#2a1000" style="vertical-align:-.18em"><path d="M14 1 4 14h6l-1 9 11-14h-7z"/></svg></span>QUICK PLAY</button>
         <button class="big" id="btnPlay" title="Pick your own weapons first"><span class="ic">▶</span><span id="playTxt">PLAY</span></button>
       </div>
       <div class="mgrid">
@@ -151,7 +152,7 @@ var Loading = (function () {
     <div class="coinbadge" id="storeBal" style="right:36px;top:26px"><u class="coin"></u><span id="storeCoin">0</span></div>
     <div id="sgrid"></div>
     <div id="storeInfo">Hover a weapon for details. Bought weapons unlock permanently for your drafts.</div>
-    <footer><button id="btnRestock">New stock · 100</button><button id="btnRestockAd" class="adbtn" style="display:none">▶ Free stock (ad)</button><button id="btnRandomAd" class="adbtn" style="display:none">▶ Unlock a random weapon (ad)</button><button id="btnCoinsAd" class="adbtn" style="display:none">▶ Free coins (ad)</button><button class="big" id="btnStoreBack">BACK</button></footer>
+    <footer><button id="btnRestock">New stock · 100</button><button id="btnRestockAd" class="adbtn" style="display:none">Free stock (ad)</button><button id="btnRandomAd" class="adbtn" style="display:none">Unlock a random weapon (ad)</button><button id="btnCoinsAd" class="adbtn" style="display:none">Free coins (ad)</button><button class="big" id="btnStoreBack">BACK</button></footer>
   </div>
   </section>
 
