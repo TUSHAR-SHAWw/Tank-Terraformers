@@ -6,7 +6,7 @@
    The object keeps the name CG and the method names the rest of the game calls. It also mirrors the save data to Capacitor Preferences (store / flush / syncSave): the game's putSave() calls CG.store() because useStore is true. */
 const CG = {
   on: false, useStore: false, adsReady: false, hold: false, playing: false, adMute: false, adBusy: false, adblock: false, pending: {}, flushT: 0,
-  adsOff: false, wired: false, cur: null, rwReady: false, rwLoad: null, midReady: false, midLoad: null,
+  adsOff: false, wired: false, cur: null, rwReady: false, rwLoad: null, rwUnit: '', rwLoadUnit: '', midReady: false, midLoad: null,
   admob() { try { return window.Capacitor && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.AdMob || null; } catch (e) { return null; } },
   async init() {
     const A = this.admob(), P = this.pref();
@@ -17,7 +17,7 @@ const CG = {
       const c = PLATFORM_CONFIG.ads;
       await A.initialize({ initializeForTesting: !!PLATFORM_CONFIG.testAds, tagForChildDirectedTreatment: !!c.childDirected, tagForUnderAgeOfConsent: !!c.underAgeOfConsent, maxAdContentRating: c.maxRating });
       this.wire(A); this.adsReady = true;                  // ads are usable from here on (also when start-up was slower than the 3 s wait below)
-      this.loadRewarded(); if (c.interstitialEnabled) this.loadInterstitial();   // pre-load, not awaited
+      this.loadRewarded('double'); if (c.interstitialEnabled) this.loadInterstitial();   // pre-load, not awaited
     })();
     ads.catch(() => { this.adsReady = false; });
     const cap = p => Promise.race([p, new Promise(r => setTimeout(r, 3000))]);   // never hold start-up for more than ~3 s
@@ -78,13 +78,17 @@ const CG = {
     on(E.mid.Dismissed, () => { const c = this.cur; if (c && c.kind === 'mid') c.res(); });
     on(E.mid.FailedToShow, () => { const c = this.cur; if (c && c.kind === 'mid') c.res(); });
   },
-  loadRewarded() {
+  // each rewarded button has its own ad unit (for separate reports in AdMob); the plugin holds one prepared rewarded ad at a time
+  rwUnitFor(k) { const a = PLATFORM_CONFIG.admob; return (a.rewardedUnits || {})[k] || a.rewardedUnitId; },
+  loadRewarded(k) {
     const A = this.admob(); if (!A) return Promise.resolve();
-    if (this.rwLoad) return this.rwLoad;
-    this.rwReady = false;
+    const unit = this.rwUnitFor(k);
+    if (this.rwLoad) return this.rwLoadUnit === unit ? this.rwLoad : this.rwLoad.then(() => this.loadRewarded(k));
+    if (this.rwReady && this.rwUnit === unit) return Promise.resolve();
+    this.rwReady = false; this.rwLoadUnit = unit;
     return this.rwLoad = (async () => {
       await 0;   // let `this.rwLoad` be assigned before anything below can clear it
-      try { await A.prepareRewardVideoAd({ adId: PLATFORM_CONFIG.admob.rewardedUnitId, isTesting: !!PLATFORM_CONFIG.testAds, npa: true }); this.rwReady = true; } catch (e) { this.rwReady = false; }
+      try { await A.prepareRewardVideoAd({ adId: unit, isTesting: !!PLATFORM_CONFIG.testAds, npa: true }); this.rwUnit = unit; this.rwReady = true; } catch (e) { this.rwReady = false; }
       this.rwLoad = null;
     })();
   },
@@ -135,14 +139,15 @@ const CG = {
     const res = (good, code) => {
       if (done) return; done = true; clearTimeout(tm); this.cur = null; this.adBusy = false; this.adMute = false; this.wait(false); this.applyMute();
       if (good) { if (key) this.rwAt[key] = performance.now(); try { ok(); } catch (e) { console.error(e); } } else if (fail) fail(code || 'other');
-      this.loadRewarded();   // an ad can only be shown once: pre-load the next one
+      this.loadRewarded(key);   // an ad can only be shown once: pre-load the next one
     };
     this.cur = { kind: 'rw', got: false, res };
     tm = setTimeout(() => { const c = this.cur; res(!!(c && c.got), 'other'); }, 120000);   // safety net: a request that never answers must not freeze the game
     try {
-      if (!this.rwReady) await Promise.race([this.loadRewarded(), new Promise(r => setTimeout(r, 8000))]);
+      const ready = () => this.rwReady && this.rwUnit === this.rwUnitFor(key);
+      if (!ready()) await Promise.race([this.loadRewarded(key), new Promise(r => setTimeout(r, 8000))]);
       if (done) return;
-      if (!this.rwReady) { res(false, 'unfilled'); return; }
+      if (!ready()) { res(false, 'unfilled'); return; }
       this.rwReady = false;
       await A.showRewardVideoAd();   // the result comes through the Rewarded / Dismissed events (wire)
     } catch (e) { const c = this.cur; res(!!(c && c.got), 'other'); }

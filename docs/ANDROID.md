@@ -38,7 +38,11 @@ Add these under **Settings → Secrets and variables → Actions → New reposit
 | Secret | What |
 |---|---|
 | `ADMOB_APP_ID` | your AdMob **app** id (`ca-app-pub-…~…`) |
-| `ADMOB_REWARDED_ID` | your rewarded **ad unit** id (`ca-app-pub-…/…`) |
+| `ADMOB_REWARDED_DOUBLE` | rewarded **ad unit** id for double coins (`ca-app-pub-…/…`) |
+| `ADMOB_REWARDED_COINS` | rewarded **ad unit** id for free coins (`ca-app-pub-…/…`) |
+| `ADMOB_REWARDED_STOCK` | rewarded **ad unit** id for free stock (`ca-app-pub-…/…`) |
+| `ADMOB_REWARDED_WEAPON` | rewarded **ad unit** id for random weapon (`ca-app-pub-…/…`) |
+| `ADMOB_REWARDED_FUEL` | rewarded **ad unit** id for fuel refill (`ca-app-pub-…/…`) |
 | `PRIVACY_URL` | public `https://` page of your privacy policy (not a PDF) |
 | `SUPPORT_EMAIL` | optional |
 | `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | your signing key (below) |

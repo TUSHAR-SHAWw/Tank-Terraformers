@@ -25,14 +25,16 @@ function copyDir(from, to, skip) {
 function androidConfig() {
   const e = process.env, test = a => !a || /3940256099942544/.test(a);
   const cfg = { testAds: !release, admob: {} };
-  if (e.ADMOB_REWARDED_ID) cfg.admob.rewardedUnitId = e.ADMOB_REWARDED_ID;
+  const units = { double: 'DOUBLE', coins: 'COINS', restock: 'STOCK', randomWeapon: 'WEAPON', fuel: 'FUEL' };
+  cfg.admob.rewardedUnits = {};
+  for (const [key, n] of Object.entries(units)) if (e['ADMOB_REWARDED_' + n]) cfg.admob.rewardedUnits[key] = e['ADMOB_REWARDED_' + n];
   if (e.ADMOB_INTERSTITIAL_ID) cfg.admob.interstitialUnitId = e.ADMOB_INTERSTITIAL_ID;
   if (e.PRIVACY_URL) cfg.privacyUrl = e.PRIVACY_URL;
   if (e.SUPPORT_EMAIL) cfg.supportEmail = e.SUPPORT_EMAIL;
   if (release) {
     const problems = [];
     if (test(e.ADMOB_APP_ID)) problems.push('ADMOB_APP_ID is missing or Google\'s test id');
-    if (test(e.ADMOB_REWARDED_ID)) problems.push('ADMOB_REWARDED_ID is missing or Google\'s test id');
+    for (const n of Object.values(units)) if (test(e['ADMOB_REWARDED_' + n])) problems.push(`ADMOB_REWARDED_${n} is missing or Google's test id`);
     if (!e.PRIVACY_URL || /example\.com/.test(e.PRIVACY_URL) || !/^https:\/\//.test(e.PRIVACY_URL)) problems.push('PRIVACY_URL is missing, not https, or still the placeholder');
     if (problems.length) fail('release build refused:\n  - ' + problems.join('\n  - '));
   }
