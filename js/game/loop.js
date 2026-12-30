@@ -11,7 +11,7 @@ function updateKeys(dt) {
 }
 function updateAI(dt) {
   const me = G.me, a = G.ai, lvl = a.lvl; a.t += dt;
-  if (a.phase === 'wait') { if (a.t > 1) { World.digOut(me); a.go = AI.planMoves(me, lvl); a.phase = 'move'; a.t = 0; } }
+  if (a.phase === 'wait') { if (a.t > .5) { World.digOut(me); a.go = AI.planMoves(me, lvl); a.phase = 'move'; a.t = 0; } }
   else if (a.phase === 'move') {
     const done = () => { me.drive = 0; a.go = null; a.phase = 'settle'; a.t = 0; };
     if (!a.go) done();
@@ -20,12 +20,35 @@ function updateAI(dt) {
       if (Math.abs(me.x - a.go.x0) >= a.go.dist - .6 || me.fuel <= 0 || me.blocked || a.t > 5) done();
     }
   } else if (a.phase === 'settle') {
-    if (a.t > .4 && !me.air && !me.walk) { a.plan = AI.aim(me, lvl, a.lock); me.sel = a.plan.id; a.from = { angle: me.angle, power: me.power }; a.phase = 'aim'; a.t = 0; }
-  } else if (a.phase === 'aim') {
-    const k = Math.min(1, a.t / 1.1), e = k * k * (3 - 2 * k);
-    me.angle = lerp(a.from.angle, a.plan.angle, e); me.power = lerp(a.from.power, a.plan.power, e);
-    if (a.t > 1.5) fireNow();
+    if (a.t > .3 && !me.air && !me.walk) { a.plan = AI.aim(me, lvl, a.lock); a.looks = botLooks(me, a.plan.id); a.step = -1; a.phase = 'pick'; a.t = 0; }
+  } else if (a.phase === 'pick') {   // the bot browses its tray, then settles on the weapon it will really fire
+    const i = Math.min(a.looks.length - 1, Math.floor(a.t / .42));
+    if (i !== a.step) {
+      a.step = i; me.sel = a.looks[i]; a.picked = true; buildTray(); SFX.tick();
+      if (i === a.looks.length - 1) banner(esc(me.name.toUpperCase()), 'picks ' + WMAP[me.sel].name, 1100, me.color);
+    }
+    if (a.t > a.looks.length * .42 + .5) { a.keys = botAimKeys(me, a.plan); a.phase = 'aim'; a.t = 0; }
+  } else if (a.phase === 'aim') {    // swing past, stop to think, correct, fine-tune, fire
+    let t = a.t, from = a.keys[0];
+    for (let i = 1; i < a.keys.length; i++) {
+      const to = a.keys[i];
+      if (t < to.dur) { const k = t / to.dur, e = k * k * (3 - 2 * k); me.angle = lerp(from.angle, to.angle, e); me.power = lerp(from.power, to.power, e); return; }
+      t -= to.dur; from = to;
+    }
+    me.angle = a.plan.angle; me.power = a.plan.power; fireNow();
   }
+}
+// cards the bot "looks at" before choosing: up to three others, then the real choice
+function botLooks(me, id) {
+  const others = me.weapons.filter(w => w !== id).sort(() => Math.random() - .5).slice(0, 2 + (Math.random() < .5 ? 1 : 0));
+  return [...others, id];
+}
+// aim animation: each key is reached `dur` seconds after the previous one (equal keys = hesitation)
+function botAimKeys(me, plan) {
+  const side = Math.random() < .5 ? 1 : -1, da = 10 + Math.random() * 8, dp = 9 + Math.random() * 7;
+  const at = (x, y, dur) => ({ angle: plan.angle + x * side * da, power: clamp(plan.power + y * side * dp, 8, 100), dur });
+  const start = { angle: plan.angle + Math.atan2(Math.sin((me.angle - plan.angle) * Math.PI / 180), Math.cos((me.angle - plan.angle) * Math.PI / 180)) * 180 / Math.PI, power: me.power, dur: 0 };
+  return [start, at(1, 0, .7), at(1, 0, .35), at(-.5, -1, .55), at(-.5, -1, .25), at(.15, .5, .4), at(0, 0, .3), at(0, 0, .4)];
 }
 let last = performance.now();
 function frame(now) {

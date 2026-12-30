@@ -2,10 +2,12 @@
 // weapon tray and HUD
 /* ------------------------------------------------------------- tray/HUD */
 function selectWeapon(id) { const me = G.me; if (!G.human() || !me.weapons.includes(id)) return; me.sel = id; if (Cfg.autoAim && !me.manual) autoAim(me); SFX.tick(); buildTray(); }
+// whose tray and controls are on screen: 2-player and the bot's turn show the shooter, otherwise the player
+function shownTank() { return G.pvp || (G.me && G.me.ai) ? G.me : G.tanks[0]; }
 function buildTray() {
-  const t = $('#tray'), me = G.pvp ? G.me : G.tanks[0], keepX = t.scrollLeft; t.innerHTML = ''; t.classList.toggle('dis', !G.human());
+  const t = $('#tray'), me = shownTank(), keepX = t.scrollLeft; t.innerHTML = ''; t.classList.toggle('dis', !G.human()); t.classList.toggle('bot', !!me.ai);
   me.weapons.forEach((id, i) => {
-    const wp = WMAP[id], d = document.createElement('div'); d.className = 'wc' + (me.sel === id && (G.pvp || G.cur === 0) ? ' sel' : ''); d.style.setProperty('--c', wp.color);
+    const wp = WMAP[id], d = document.createElement('div'); d.className = 'wc' + (me.sel === id && (!me.ai || (G.ai && G.ai.picked)) ? ' sel' : ''); d.style.setProperty('--c', wp.color);
     d.innerHTML = `<i>${i < 9 ? i + 1 : i === 9 ? 0 : ''}</i><img src="${iconURL(wp)}"><span>${wp.name}</span>`;
     d.onclick = () => { selectWeapon(id); const nc = $('#tray').children[me.weapons.indexOf(id)]; if (nc && lastPtr !== 'mouse') showTip(wp, nc, true); };
     d.onmouseenter = () => showTip(wp, d, true); d.onmouseleave = hideTip;
@@ -32,7 +34,7 @@ function updateHud() {
   const wl = (w >= 0 ? 50 : 50 - f) + '%', ww = f + '%';
   if (lastHud.wfW !== ww) { lastHud.wfW = ww; wf.style.width = ww; } if (lastHud.wfL !== wl) { lastHud.wfL = wl; wf.style.left = wl; }
   setTxt('windtxt', World.windMax === 0 ? 'NO WIND' : `WIND ${w < 0 ? '◀' : w > 0 ? '▶' : ''} ${Math.abs(w).toFixed(1)}`);
-  const cp = G.pvp ? me : a, ang = Math.round(cp.angle), pw = Math.round(cp.power);     // 2-player: the control panel follows whoever's turn it is
+  const cp = shownTank(), ang = Math.round(cp.angle), pw = Math.round(cp.power);     // 2-player: the control panel follows whoever's turn it is
   setTxt('vAng', ang + '°'); setTxt('vPow', String(pw)); setTxt('vMov', Math.round(cp.fuel / Math.max(1, cp.fuelMax) * 100) + '%');
   const fa = $h('#btnFuelAd'), show = canRefuel() ? '' : 'none'; if (fa.style.display !== show) fa.style.display = show;
   setCls($h('#bottom'), 'bottomHide', 'hide', G.st === 'busy' && Cfg.hidePanel); setTxt('zVal', World.zoomNow().toFixed(1) + '×');   // slide the panel away while a shot is in flight
@@ -43,7 +45,7 @@ function updateHud() {
   if (lastHud.fuelBar !== true) { lastHud.fuelBar = true; $h('#pips').innerHTML = '<div class="fuel"><i></i></div>'; delete hudEl['#pips .fuel i']; delete hudEl['#pips .fuel']; }
   const fw = (cp.fuel / Math.max(1, cp.fuelMax) * 100) + '%'; if (lastHud.fuelW !== fw) { lastHud.fuelW = fw; $h('#pips .fuel i').style.width = fw; }
   setCls($h('#pips .fuel'), 'fuelLow', 'low', cp.fuel < cp.fuelMax * .25);
-  const cc = G.pvp ? cp.color : ''; if (lastHud.cc !== cc) { lastHud.cc = cc; $h('#ctrl').style.borderColor = cc; }
+  const cc = G.pvp || cp.ai ? cp.color : ''; if (lastHud.cc !== cc) { lastHud.cc = cc; $h('#ctrl').style.borderColor = cc; }
   const human = G.human(), fireOff = !human || !me.sel, fire = $h('#fire'), fireMini = $h('#fireMini'), auto2 = $h('#btnAuto2');
   if (fire.disabled !== fireOff) fire.disabled = fireOff; if (fireMini.disabled !== fireOff) fireMini.disabled = fireOff; if (auto2.disabled !== !human) auto2.disabled = !human;
   if (!hudEl.ctrlBtns) hudEl.ctrlBtns = $$('#ctrl button');   // same order of writes as before: the control-panel buttons end up following `human`

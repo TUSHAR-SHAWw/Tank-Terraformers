@@ -27,3 +27,7 @@
 #stage.phone.short #tipTitle{display:none}
 /* How to play: GOT IT stays visible while the text scrolls */
 #help .card .btns2{position:sticky;bottom:-24px;margin-bottom:-24px;padding:8px 0 12px;background:#0e1030}
+/* bot's turn: its tray stays readable and the card it is choosing lifts and glows */
+#tray.bot,#tray.bot.dis{opacity:1;filter:none}
+#tray.bot .wc:not(.sel){opacity:.55}
+#tray.bot .wc.sel{opacity:1;transform:translateY(-4px);border:2px solid var(--c);box-shadow:0 0 16px var(--c)}
