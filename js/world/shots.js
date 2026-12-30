@@ -10,11 +10,18 @@ const SIM_DT = 1 / 180;
 function walkStep(x, y, dir, climb = 5) {
   const nx = x + dir;
   if ((dir < 0 && nx < 20) || (dir > 0 && nx > VW - 20)) return null;   // only block walking further out: a tank knocked past the margin can still walk back
-  const foot = (xx, yy) => T.solid(xx, yy) || T.solid(xx - 6, yy) || T.solid(xx + 6, yy);
+  const lead = Math.sign(dir) * 6;
+  let trail = true;   // whether the back of the hull counts as footing
+  const foot = (xx, yy) => T.solid(xx, yy) || T.solid(xx + lead, yy) || (trail && T.solid(xx - lead, yy));
   const lim = Math.ceil(climb * Math.abs(dir)) + TUNE.movement.slopeBoost;                 // max rise / drop for this slice
   let ny = y;
-  if (foot(nx, ny)) { let k = 0; while (foot(nx, ny) && k < lim) { ny--; k++; } if (foot(nx, ny)) return null; }   // step up the slope
-  else { let k = 0; while (!foot(nx, ny + 1) && k < lim) { ny++; k++; } }                                          // hug the ground downhill (a real cliff = fall)
+  if (foot(nx, ny)) {
+    let k = 0; while (foot(nx, ny) && k < lim) { ny--; k++; }   // step up the slope
+    if (foot(nx, ny)) {                                          // only something behind us (a needle under the hull) must not pin the tank
+      trail = false; ny = y; k = 0; while (foot(nx, ny) && k < lim) { ny--; k++; }
+      if (foot(nx, ny)) return null;
+    }
+  }  else { let k = 0; while (!foot(nx, ny + 1) && k < lim) { ny++; k++; } }                                          // hug the ground downhill (a real cliff = fall)
   if (T.solid(nx, ny - 21)) return null;                                                                      // low ceiling right above the hull
   return { x: nx, y: ny };
 }
