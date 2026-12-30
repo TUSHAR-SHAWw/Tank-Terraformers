@@ -1,4 +1,5 @@
 'use strict';
+let wireCanvas = () => {};
 // midgame ad before a battle (CG.midgame skips it for new players and runs straight on)
 const startBattle = () => CG.midgame(() => { if (G.st === 'shop') beginBattle(); });
 // keyboard, mouse and touch controls
@@ -81,6 +82,7 @@ function wireInput() {
   const aimFrom = (cx, cy) => { G.me.manual = true; const p = toWorld(cx, cy), t = G.me, px = t.x + Math.sin(t.tilt) * 19, py = t.y - Math.cos(t.tilt) * 19, dx = p.x - px, dy = py - p.y; t.angle = wrapAng(Math.atan2(dy, dx) / DEG); t.power = clamp(Math.hypot(dx, dy) / 2.3, 5, 100); };
   let drag = null, pan = null, pinch = null; const pts = new Map(), ignore = new Set();   // drag/pan: {id, x, y}; pts: active pointers; ignore: fingers left over after a pinch
   const endPointer = e => { pts.delete(e.pointerId); ignore.delete(e.pointerId); if (drag && drag.id === e.pointerId) drag = null; if (pan && pan.id === e.pointerId) pan = null; if (pts.size < 2) pinch = null; cv.style.cursor = ''; };
+  wireCanvas = () => {   // also run for the new canvas after a graphics change (ui/stage.js freshCanvas)
   cv.addEventListener('pointerdown', e => {
     SFX.init(); SFX.resume(); if (e.pointerType !== 'mouse') pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 2 && live()) {                                       // second finger: switch from aim/pan to pinch
@@ -111,6 +113,8 @@ function wireInput() {
   cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
   cv.addEventListener('wheel', e => { if (!live()) return; e.preventDefault(); const p = toStage(e.clientX, e.clientY); World.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
   cv.addEventListener('contextmenu', e => e.preventDefault());
+  };
+  wireCanvas();
   // menus
   $('#btnPlay').onclick = playClick; $('#btnQuick').onclick = () => { SFX.init(); CG.midgame(() => { if (G.st === 'title') startMatch(true); }); };
   $('#btnShop').onclick = () => Store.open('weapons'); $$('#storeTabs .chip').forEach(b => b.onclick = () => Store.setTab(b.dataset.tab)); $('#btnMoreTanks').onclick = () => Store.open('paint'); $('#btnStoreBack').onclick = closeStore; $('#btnRestock').onclick = () => Store.refresh(); $('#btnRestockAd').onclick = () => Store.refreshAd(); $('#btnRandomAd').onclick = () => Store.randomWeaponAd();
