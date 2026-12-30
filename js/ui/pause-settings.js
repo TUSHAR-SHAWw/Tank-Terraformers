@@ -7,7 +7,7 @@ function buildSettings() {
   chips($('#chFollow'), [['off', 'Off'], ['wide', 'Wide'], ['close', 'Close']], () => Cfg.follow, v => Cfg.follow = v);
   chips($('#chShake'), [[0, 'Off'], [50, 'Low'], [100, 'Full']], () => Cfg.shake, v => Cfg.shake = v);
   chips($('#chHide'), [[true, 'Hide'], [false, 'Keep']], () => Cfg.hidePanel, v => Cfg.hidePanel = v);
-  chips($('#chQuality'), [['high', 'High'], ['auto', 'Auto'], ['low', 'Low']], () => Cfg.gfx, v => { Cfg.gfx = v; Perf.i = 0; Perf.apply(); });
+  chips($('#chQuality'), [['high', 'High'], ['auto', 'Auto'], ['low', 'Low']], () => Cfg.gfx, v => { if (Cfg.gfx === v) return; Cfg.gfx = v; Perf.i = 0; Perf.apply(); freshCanvas(); });
   const bind = (id, key, apply, vid) => { const r = $(id); r.value = Cfg[key]; r.style.setProperty('--p', r.value + '%'); $(vid).textContent = r.value; r.oninput = () => { Cfg[key] = +r.value; r.style.setProperty('--p', r.value + '%'); $(vid).textContent = r.value; apply(r.value / 100); saveCfg(); }; r.onchange = () => { SFX.init(); SFX.pick(); r.blur(); }; };
   bind('#rMusic', 'musicVol', v => Music.setVol(v), '#vMusic'); bind('#rSfx', 'sfxVol', v => SFX.setVol(v), '#vSfx');
 }

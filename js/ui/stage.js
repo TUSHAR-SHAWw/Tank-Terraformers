@@ -14,7 +14,8 @@ function playClick() { SFX.init(); startMatch(); }
 
 const saveCfg = () => putSave(CFG_KEY, JSON.stringify(Cfg));
 
-const cv = $('#cv'), ctx = cv.getContext('2d'), stage = $('#stage');
+let cv = $('#cv'), ctx = cv.getContext('2d');
+const stage = $('#stage');
 const Stage = { s: 1, k: 1, kx: 1, ky: 1, cap: 2, u: 1, hu: 1, cs: 1, phone: false };   // cap = max canvas resolution (see ui/performance.js)
 const safeProbe = (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--safe-area-inset-top,0px) var(--safe-area-inset-right,0px) var(--safe-area-inset-bottom,0px) var(--safe-area-inset-left,0px)'; document.body.appendChild(d); return d; })();
 /* ---- world size follows the window ----
@@ -69,6 +70,13 @@ function fit() {
   const w = Math.round(VW * k), h = Math.round(VH * k);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   Stage.kx = w / VW; Stage.ky = h / VH; Stage.k = Stage.kx;
+}
+/* After a live graphics change, start again with a new canvas, as a restart would: resizing the old one in place left some phones
+   (Android WebView) running slowly until the game was reopened. */
+function freshCanvas() {
+  const n = cv.cloneNode(false); cv.replaceWith(n); cv = n; ctx = n.getContext('2d');
+  wireCanvas(); fit();
+  if (World.bg) { const { cloud, clouds } = World; World.renderBackground(); World.cloud = cloud; World.clouds = clouds; }   // sky at the new resolution
 }
 function render() {
   ctx.setTransform(Stage.kx, 0, 0, Stage.ky, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
