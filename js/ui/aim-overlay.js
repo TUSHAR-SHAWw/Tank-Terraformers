@@ -9,7 +9,7 @@ function drawAimOverlay(c) {
   const t = G.me; if (!t) return;
   const a = aimOf(t);
   if (t.impact && !t.ai) { const q = t.impact; c.save(); c.globalAlpha = .55; c.strokeStyle = t.color; c.lineWidth = 2; c.beginPath(); c.moveTo(q.x - 7, q.y - 7); c.lineTo(q.x + 7, q.y + 7); c.moveTo(q.x + 7, q.y - 7); c.lineTo(q.x - 7, q.y + 7); c.stroke(); c.fillStyle = t.color; c.font = `700 ${Math.round(12 * Math.max(1, .8 / Stage.s))}px sans-serif`; c.textAlign = 'center'; c.fillText('last shot', q.x, q.y - 12); c.restore(); }
-  if (t.ai) return;
+  if (t.ai && !(G.ai && G.ai.phase === 'aim')) return;   // the bot's guide shows while it aims
   // power meter line
   // the drag handle sits exactly where a finger/mouse would have to be to give the current aim (same maths as aimFrom), so grabbing it never makes the aim jump
   const hpx = t.x + Math.sin(t.tilt) * 19, hpy = t.y - Math.cos(t.tilt) * 19, hD = Math.max(44, t.power * 2.3), ex = hpx + Math.cos(t.angle * DEG) * hD, ey = hpy - Math.sin(t.angle * DEG) * hD;
@@ -17,7 +17,7 @@ function drawAimOverlay(c) {
   c.beginPath(); c.moveTo(a.x + a.dx * 6, a.y + a.dy * 6); c.lineTo(ex, ey);
   c.save(); c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 7.5; c.stroke(); c.restore();                 // dark halo so it never washes out on bright sky
   c.stroke(); c.setLineDash([]);
-  {                                                            // semi-transparent drag handle with a 4-way arrow icon
+  if (!t.ai) {                                                 // no drag handle on the bot: semi-transparent drag handle with a 4-way arrow icon
     const now = performance.now(), R = 18 + Math.sin(now / 320) * 1.2;
     if (!t.manual && (G.fired || 0) < 4) { const ph = (now % 1400) / 1400; c.globalAlpha = (1 - ph) * .5; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(ex, ey, R + ph * 16, 0, TAU); c.stroke(); }   // "grab me" pulse until the player aims
     c.globalAlpha = .3; c.fillStyle = t.color; c.beginPath(); c.arc(ex, ey, R, 0, TAU); c.fill();
