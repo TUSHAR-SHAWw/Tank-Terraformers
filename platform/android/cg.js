@@ -28,7 +28,9 @@ const CG = {
   happy() { },
   /* time spent in battles, used to hold back the first interstitial (only matters if interstitialEnabled is turned on) */
   playedMs() { return (this.playAcc || 0) + (this.playing && this.playSince ? performance.now() - this.playSince : 0); },
-  sync() { const p = (G.st === 'aim' || G.st === 'busy' || G.st === 'ai') && (!G.paused || (G.hidePause && document.hidden));   /* a pause caused only by the app being hidden does not stop the clock */
+  MID_EVERY: 2, matches: 0, sawOver: false,   // interstitial at most once per MID_EVERY finished matches
+  sync() { const over = G.st === 'over'; if (over && !this.sawOver) this.matches++; this.sawOver = over;
+    const p = (G.st === 'aim' || G.st === 'busy' || G.st === 'ai') && (!G.paused || (G.hidePause && document.hidden));   /* a pause caused only by the app being hidden does not stop the clock */
     if (p !== this.playing) { if (p) this.playSince = performance.now(); else if (this.playSince) { this.playAcc = (this.playAcc || 0) + performance.now() - this.playSince; this.playSince = 0; } this.playing = p; } },
   // replace the in-memory save/settings with the given JSON texts (missing = factory defaults), then validate and write back
   loadFrom(ss, sc) {
@@ -108,12 +110,13 @@ const CG = {
     if (!PLATFORM_CONFIG.ads.interstitialEnabled) return next();
     if (G.st !== 'over') return next();   // Play policy: no interstitial as a battle starts; only Rematch on the results screen
     /* new players: no interstitial until the tutorial is done (finished or skipped) or they have played 3 minutes */
+    if (this.matches < this.MID_EVERY) return next();
     const A = this.admob();
     if (!A || !this.adsReady || this.adsOff || !this.midReady || !(Save.coachBattle || this.playedMs() >= this.MID_MIN_PLAY)) return next();
     if (this.adBusy) return;   // an ad is already on its way: ignore extra clicks
     this.adBusy = true; this.wait(true); let done = false, tm = 0;
     const res = () => { if (done) return; done = true; clearTimeout(tm); this.cur = null; this.adBusy = false; this.adMute = false; this.wait(false); this.applyMute(); this.loadInterstitial(); next(); };
-    this.cur = { kind: 'mid', res }; this.midReady = false;
+    this.cur = { kind: 'mid', res }; this.midReady = false; this.matches = 0;
     tm = setTimeout(res, 120000);   // safety net: an ad that never answers must not freeze the game
     try { Promise.resolve(A.showInterstitial()).catch(() => res()); } catch (e) { res(); }
   },
