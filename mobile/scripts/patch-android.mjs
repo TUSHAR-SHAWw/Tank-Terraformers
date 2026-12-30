@@ -19,7 +19,18 @@ export function patchAndroid(dir = path.join(mobile, 'android')) {
   if (!/android:name="android\.permission\.INTERNET"/.test(m)) { m = m.replace(/<\/manifest>/, '    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>'); changed.push('INTERNET'); }
   // Families Policy: a children's app must not use the advertising ID. The AdMob library declares the permission; strip it from the merged manifest.
   if (!m.includes('com.google.android.gms.permission.AD_ID')) { m = m.replace(/<\/manifest>/, '    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />\n</manifest>'); changed.push('AD_ID removed'); }
+  // Mark as a game: large screens then keep honouring the landscape lock.
+  if (!m.includes('android:appCategory=')) { must(/<application\b/.test(m), 'no <application>'); m = m.replace(/<application\b/, '<application\n        android:appCategory="game"'); changed.push('game category'); }
   fs.writeFileSync(manifest, m);
+
+  // ---- native launch screen: plain dark colour instead of Capacitor's logo (the art is on the game's loading screen)
+  const res = path.join(main, 'res');
+  for (const d of fs.readdirSync(res)) if (d.startsWith('drawable')) fs.rmSync(path.join(res, d, 'splash.png'), { force: true });
+  fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
+  fs.writeFileSync(path.join(res, 'drawable/splash.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#04040c" /></shape>\n');
+
+  // ---- launcher icons: copied over Capacitor's default ones
+  fs.cpSync(path.join(mobile, 'res'), path.join(main, 'res'), { recursive: true }); changed.push('launcher icons');
 
   // ---- strings.xml: AdMob app id
   let s = fs.readFileSync(strings, 'utf8');
