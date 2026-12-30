@@ -43,6 +43,7 @@ Add these under **Settings → Secrets and variables → Actions → New reposit
 | `ADMOB_REWARDED_STOCK` | rewarded **ad unit** id for free stock (`ca-app-pub-…/…`) |
 | `ADMOB_REWARDED_WEAPON` | rewarded **ad unit** id for random weapon (`ca-app-pub-…/…`) |
 | `ADMOB_REWARDED_FUEL` | rewarded **ad unit** id for fuel refill (`ca-app-pub-…/…`) |
+| `ADMOB_INTERSTITIAL_ID` | **interstitial** ad unit id, shown on Rematch (`ca-app-pub-…/…`) |
 | `PRIVACY_URL` | public `https://` page of your privacy policy (not a PDF) |
 | `SUPPORT_EMAIL` | optional |
 | `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | your signing key (below) |
@@ -59,7 +60,7 @@ Then: **Actions → Build → Run workflow → tick "release"**. The release bui
 Package id: `com.crezolutionstudio.tankterraformers` (permanent once uploaded to Play). App name: Tank Terraformers. Version code is the workflow run number (it only ever grows, as Play requires).
 
 ## Child-directed settings (Families Policy)
-Every user is treated as a child: ads are requested with child-directed treatment, under-age-of-consent, max rating *General*, non-personalised; only rewarded ads (tapped by the player) are used; the advertising-ID permission is removed from the app. Interstitials exist in the code but are off (`platform/android/config.js`, `interstitialEnabled`).
+Every user is treated as a child: ads are requested with child-directed treatment, under-age-of-consent, max rating *General*, non-personalised; rewarded ads (tapped by the player) plus an interstitial on Rematch are used; the advertising-ID permission is removed from the app. Turn the interstitial off with `interstitialEnabled` in `platform/android/config.js`.
 
 ## If a build fails
 - **"Patch failed: … template"**: Capacitor changed its generated project; the message names the file. Send me the log.

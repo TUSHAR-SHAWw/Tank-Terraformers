@@ -9,7 +9,7 @@ const PLATFORM_CONFIG = (() => {
       interstitialUnitId: 'ca-app-pub-3940256099942544/1033173712',   // Google's public TEST interstitial unit
     }, B.admob || {}),
     // FAMILIES POLICY: every user is treated as a child (no age screen needed). Do not change without re-reading the Families Policy.
-    ads: { childDirected: true, underAgeOfConsent: true, maxRating: 'General', interstitialEnabled: false /* rewarded-only: safest for a children's app */ },
+    ads: { childDirected: true, underAgeOfConsent: true, maxRating: 'General', interstitialEnabled: true /* only on Rematch, after the tutorial or 3 minutes of play */ },
     privacyUrl: B.privacyUrl || 'https://example.com/privacy',
     supportEmail: B.supportEmail || 'support@example.com',
   };

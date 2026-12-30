@@ -35,6 +35,7 @@ function androidConfig() {
     const problems = [];
     if (test(e.ADMOB_APP_ID)) problems.push('ADMOB_APP_ID is missing or Google\'s test id');
     for (const n of Object.values(units)) if (test(e['ADMOB_REWARDED_' + n])) problems.push(`ADMOB_REWARDED_${n} is missing or Google's test id`);
+    if (test(e.ADMOB_INTERSTITIAL_ID)) problems.push('ADMOB_INTERSTITIAL_ID is missing or Google\'s test id');
     if (!e.PRIVACY_URL || /example\.com/.test(e.PRIVACY_URL) || !/^https:\/\//.test(e.PRIVACY_URL)) problems.push('PRIVACY_URL is missing, not https, or still the placeholder');
     if (problems.length) fail('release build refused:\n  - ' + problems.join('\n  - '));
   }
