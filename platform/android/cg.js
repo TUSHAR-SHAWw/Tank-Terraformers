@@ -106,6 +106,7 @@ const CG = {
   MID_MIN_PLAY: 180000,
   midgame(next) {
     if (!PLATFORM_CONFIG.ads.interstitialEnabled) return next();
+    if (G.st !== 'over') return next();   // Play policy: no interstitial as a battle starts; only Rematch on the results screen
     /* new players: no interstitial until the tutorial is done (finished or skipped) or they have played 3 minutes */
     const A = this.admob();
     if (!A || !this.adsReady || this.adsOff || !this.midReady || !(Save.coachBattle || this.playedMs() >= this.MID_MIN_PLAY)) return next();
