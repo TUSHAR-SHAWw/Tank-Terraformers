@@ -9,7 +9,7 @@ const SIM_DT = 1 / 180;
    so crater rims, rubble and steep ramps are climbed instead of blocking. Returns the new position, or null if a wall stops it. */
 function walkStep(x, y, dir, climb = 5) {
   const nx = x + dir;
-  if (nx < 20 || nx > VW - 20) return null;
+  if ((dir < 0 && nx < 20) || (dir > 0 && nx > VW - 20)) return null;   // only block walking further out: a tank knocked past the margin can still walk back
   const foot = (xx, yy) => T.solid(xx, yy) || T.solid(xx - 6, yy) || T.solid(xx + 6, yy);
   const lim = Math.ceil(climb * Math.abs(dir)) + TUNE.movement.slopeBoost;                 // max rise / drop for this slice
   let ny = y;
