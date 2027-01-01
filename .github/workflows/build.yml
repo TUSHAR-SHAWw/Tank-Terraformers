@@ -14,6 +14,10 @@ on:
         description: 'Also build the signed Play Store AAB (needs the repository secrets from docs/ANDROID.md)'
         type: boolean
         default: false
+      test_ads:
+        description: 'Play AAB with Google TEST ads (for closed testing; untick for production). Needs release ticked.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,13 +77,13 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.release
     runs-on: ubuntu-latest
     env:
-      ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
-      ADMOB_REWARDED_DOUBLE: ${{ secrets.ADMOB_REWARDED_DOUBLE }}
-      ADMOB_REWARDED_COINS: ${{ secrets.ADMOB_REWARDED_COINS }}
-      ADMOB_REWARDED_STOCK: ${{ secrets.ADMOB_REWARDED_STOCK }}
-      ADMOB_REWARDED_WEAPON: ${{ secrets.ADMOB_REWARDED_WEAPON }}
-      ADMOB_REWARDED_FUEL: ${{ secrets.ADMOB_REWARDED_FUEL }}
-      ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+      ADMOB_APP_ID: ${{ !inputs.test_ads && secrets.ADMOB_APP_ID || '' }}
+      ADMOB_REWARDED_DOUBLE: ${{ !inputs.test_ads && secrets.ADMOB_REWARDED_DOUBLE || '' }}
+      ADMOB_REWARDED_COINS: ${{ !inputs.test_ads && secrets.ADMOB_REWARDED_COINS || '' }}
+      ADMOB_REWARDED_STOCK: ${{ !inputs.test_ads && secrets.ADMOB_REWARDED_STOCK || '' }}
+      ADMOB_REWARDED_WEAPON: ${{ !inputs.test_ads && secrets.ADMOB_REWARDED_WEAPON || '' }}
+      ADMOB_REWARDED_FUEL: ${{ !inputs.test_ads && secrets.ADMOB_REWARDED_FUEL || '' }}
+      ADMOB_INTERSTITIAL_ID: ${{ !inputs.test_ads && secrets.ADMOB_INTERSTITIAL_ID || '' }}
       PRIVACY_URL: ${{ secrets.PRIVACY_URL }}
       SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -101,7 +105,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
       - name: 'Build the game for Android (release build refuses test ids and placeholder URLs)'
-        run: node build/build.mjs --target android --release
+        run: node build/build.mjs --target android ${{ !inputs.test_ads && '--release' || '' }}
       - name: Create and patch the Android project
         run: node mobile/scripts/setup-android.mjs
       - name: Build the signed AAB
@@ -109,6 +113,6 @@ jobs:
         run: chmod +x gradlew && ./gradlew bundleRelease --no-daemon
       - uses: actions/upload-artifact@v7
         with:
-          name: Tank_Terraformers_play_store_aab
+          name: Tank_Terraformers_play_store_aab${{ inputs.test_ads && '_TEST_ADS' || '' }}
           path: mobile/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
