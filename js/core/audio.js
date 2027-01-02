@@ -160,6 +160,7 @@ const SFX = (() => {
     cratering: 'cannon:1.2|whistle|shell:1.2', rampart: 'clunk:1.2|hum|slam:1.2', riser: 'hydraulic|none|none', dome: 'shield|none|none',
     jets: 'thrust|none|none', burrower: 'drill:1.1|drill|drillHit', deep: 'crack:.8|zip|deepHit',
     /* bundle weapons (all reuse the voices above) */
+    overcharge: 'charge|buzz|zapHit', thornguard: 'shield|none|shell', siphon: 'squelch|hiss|shell',
     firewall: 'ignite|crackle|napalmHit', fuelspill: 'glob|none|shell', volcano: 'lava|bubble|magmaHit',
     windanchor: 'shield|none|shell', balllightning: 'charge|buzz|zapHit', thunderhead: 'charge:1.2|buzz|stormHit',
     sticky: 'clunk|none|heavy', bunkerbuster: 'drill|drill|drillHit', faultline: 'clod|rumble|slam',

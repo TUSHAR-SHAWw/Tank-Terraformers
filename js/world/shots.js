@@ -119,6 +119,7 @@ function drawShot(c, p, st, t) {
 
 /* ---- bundle weapons: in-flight looks ---- */
 Object.assign(WSTY, {
+  overcharge: { s: 'orb', c: '#ffef5a', t: 'spark' }, thornguard: { s: 'orb', c: '#8aff8a', t: 'spark' }, siphon: { s: 'glob', c: '#ffa0c0', t: 'spark' },
   firewall: { s: 'glob', c: '#ff8a2a', t: 'fire', k: 1.2 }, fuelspill: { s: 'glob', c: '#c89a4a', t: 'spark' }, volcano: { s: 'clod', c: '#ff5a1a', t: 'fire', k: 1.3 },
   windanchor: { s: 'orb', c: '#b8ecff', t: 'spark' }, balllightning: { s: 'orb', c: '#7ad8ff', t: 'elec', k: 1.2 }, thunderhead: { s: 'orb', c: '#9a9aff', t: 'elec' },
   sticky: { s: 'bomb', c: '#ffd24a', t: 'spark' }, bunkerbuster: { s: 'drill', c: '#e8b06a', t: 'dust' }, faultline: { s: 'clod', c: '#ff9a6a', t: 'dust', k: 1.1 },

@@ -21,6 +21,7 @@ function simShot(x, y, vx, vy, wind, g, enemy, maxT = 7.5) {
   const dt = 1 / 70; let t = 0, px = x, py = y, n = 0, graze = false;
   while (t < maxT) {
     vy += GRAV * g * dt; vx += wind * WINDK * dt; px = x; py = y; x += vx * dt; y += vy * dt; t += dt; n++;
+    for (const e of World.traps) { const w = e.wall; if (w && y >= w.top && (px - w.x) * (x - w.x) < 0) { x = 2 * w.x - x; vx = -vx; } }
     if (x < -60 || x > VW + 60 || y > VH + 20) return { x, y, out: true, graze };
     if (enemy && hyp(x - enemy.x, y - (enemy.y - 12)) < enemy.r + 3) return { x, y, hit: true, graze };
     if (y > 0 && T.solid(x, y)) return { x: px, y: py, terrain: true, graze };
@@ -127,7 +128,7 @@ const LOCK_BAN = ['dirtball', 'mud', 'tunneler', 'piston', 'cratering', 'mountai
   /* bundle weapons the bot cannot rely on for a sure hit (spreading, delayed, terrain-shaping or two-stage shots); only Loan Shot stays lock-on safe */
   'firewall', 'fuelspill', 'volcano', 'balllightning', 'thunderhead', 'sticky', 'bunkerbuster', 'faultline', 'echo', 'swap', 'triplebeam',
   'molten', 'ironrain', 'steelstorm', 'tether', 'sinkhole', 'sunspot', 'plasmaarc', 'supernova', 'mirrorwall', 'toxicbloom', 'corrosionmine',
-  'windanchor', 'cloakshell', 'decoybeacon', 'phaseshift', 'bountymark', 'glidebomb', 'skyhook'];
+  'windanchor', 'cloakshell', 'decoybeacon', 'phaseshift', 'bountymark', 'overcharge', 'thornguard', 'siphon', 'glidebomb', 'skyhook'];
 function lockOk(wp) { return !wp.self && !wp.ai.eval && wp.pts >= 20 && !LOCK_BAN.includes(wp.id); }
 /** solid hits the bot owes this match (scaled down for short matches) */
 function aiHitsOwed(me) {
@@ -162,6 +163,8 @@ const AI = {
   planMoves(me, lvl) {
     const EDGE_SAFE = 130;
     const enemy = World.enemyOf(me); setMuzzle(me);
+    const mark = World.traps.find(e => e.pay && e.owner !== me && Math.abs(me.x - e.x) <= WP.bountymark.markHalfWidth);   // standing on a Bounty Mark: drive off it if the fuel allows
+    if (mark) { const out = me.x >= mark.x ? 1 : -1, need = WP.bountymark.markHalfWidth + 6 - Math.abs(me.x - mark.x); if (me.fuel >= need && me.x + out * need > 20 && me.x + out * need < VW - 20) return { dir: out, dist: need, x0: me.x }; }
     const nearEdge = Math.min(me.x, VW - me.x) < EDGE_SAFE;                                              // already crowding the edge: always try to get back in
     const FAR = TUNE.ai.farDist, far = Math.abs(enemy.x - me.x) > FAR, toward = Math.sign(enemy.x - me.x);   // very far from the enemy: always close in
     if (me.fuel <= 1 || (!far && !nearEdge && Math.random() > lvl.moveP)) return null;

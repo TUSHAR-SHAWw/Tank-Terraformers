@@ -2,7 +2,7 @@
 // auto-aim, screen fitting, tooltips, game state G
 const COARSE = matchMedia('(pointer: coarse)').matches;   // touch screen: used by the phone camera
 function autoAim(me, force) {
-  if (!me) return; const en = World.enemyOf(me); if (!en) return; if (force) me.manual = false; setMuzzle(me);
+  if (!me) return; let en = World.enemyOf(me); if (!en || en.cloak) return; if (World.decoy && World.decoy.owner === en) en = Object.assign({}, en, { x: World.decoy.x, y: World.decoy.y }); if (force) me.manual = false; setMuzzle(me);
   const wp = WMAP[firingId(me)], mode = wp && wp.ai.mode; let angle, power = me.power;
   if (mode === 'laser' || mode === 'rail') {
     const raw = Math.atan2(-((en.y - 12) - (me.y - 19)), en.x - me.x) / DEG; angle = raw;

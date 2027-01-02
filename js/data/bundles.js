@@ -16,6 +16,7 @@ const BUNDLES = [
   { id: 'venom',      name: 'Venom Pack',      price: 1480, weapons: ['mirrorwall', 'toxicbloom', 'corrosionmine'] },
   { id: 'mirage',     name: 'Mirage Pack',     price: 1480, weapons: ['cloakshell', 'decoybeacon', 'phaseshift'] },
   { id: 'skyfall',    name: 'Skyfall Pack',    price: 1560, weapons: ['bountymark', 'glidebomb', 'skyhook'] },
+  { id: 'gambit',     name: 'Gambit Pack',     price: 1560, weapons: ['overcharge', 'thornguard', 'siphon'] },
 ];
 const BUNDLE_BY_ID = {};
 for (const b of BUNDLES) { BUNDLE_BY_ID[b.id] = b; for (const id of b.weapons) if (WMAP[id]) WMAP[id].bundle = b.id; }

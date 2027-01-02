@@ -141,7 +141,7 @@ To change or add a weapon's sound, edit its line in `PROF_SRC` (`'launch[:k]|fli
 
 ## Weapon bundles
 
-Thirty extra weapons (85 in total) are sold only in ten bundles of three, in the shop's **Bundles** tab (`js/data/bundles.js`, `Store.renderBundles` in `js/ui/store.js`).
+Thirty-three extra weapons (88 in total) are sold only in eleven bundles of three, in the shop's **Bundles** tab (`js/data/bundles.js`, `Store.renderBundles` in `js/ui/store.js`).
 Prices are 1480 to 1560 coins per bundle (about 20% under the separate value of its three weapons, which the card shows crossed out).
 Buying a bundle adds all three weapon ids to `Save.owned`, so saves carry over; the unlock window (`Store.revealBundle`) lists all three at once.
 Bundle weapons never enter the normal weapon stock or the random-weapon ad (`lockedPool()` in `js/data/save.js` skips any weapon with a `bundle` tag). In the draft they show as locked with the bundle name in the tooltip.

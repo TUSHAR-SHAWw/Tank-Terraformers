@@ -965,7 +965,7 @@ Object.assign(WEAPON_CFG, {
   /* ======== INFERNO PACK ======== */
   firewall: {
     enabled: true, starter: false, price: 580,
-    damage: 1, radius: 1, kick: 1,
+    damage: 1.15, radius: 1, kick: 1,
     ratingPower: 64, ratingBlast: 70, aiValue: 52, aiReach: 110,
     speed: 1, gravity: 1, wind: 1, hitRadius: 3,
     blastRadius: 30,               // radius of the shell's own blast
@@ -1022,7 +1022,7 @@ Object.assign(WEAPON_CFG, {
   },
   balllightning: {
     enabled: true, starter: false, price: 620,
-    damage: 1, radius: 1, kick: 1,
+    damage: 1.15, radius: 1, kick: 1,
     ratingPower: 66, ratingBlast: 80, aiValue: 52, aiReach: 120,
     speed: .95, gravity: .6, wind: .5, hitRadius: 3,
     blastRadius: 60,               // radius of the shell's own blast
@@ -1086,7 +1086,7 @@ Object.assign(WEAPON_CFG, {
   },
   faultline: {
     enabled: true, starter: false, price: 600,
-    damage: 1, radius: 1, kick: 1,
+    damage: 1.25, radius: 1, kick: 1,
     ratingPower: 60, ratingBlast: 90, aiValue: 52, aiReach: 120,
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
     blastRadius: 26,               // radius of the shell's own blast
@@ -1119,7 +1119,7 @@ Object.assign(WEAPON_CFG, {
   },
   triplebeam: {
     enabled: true, starter: false, price: 660,
-    damage: 1, radius: 1, kick: 1,
+    damage: 1.2, radius: 1, kick: 1,
     ratingPower: 86, ratingBlast: 30, aiValue: 74, aiReach: 70,
     speed: 1, gravity: 1, wind: 1, hitRadius: 3,
     blastRadius: 24,               // radius of the shell's own blast
@@ -1206,6 +1206,7 @@ Object.assign(WEAPON_CFG, {
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
     blastRadius: 90,               // radius of the shell's own blast
     blastPts: 100,                 // points at the centre of that blast
+    lastShare: .5,                 // strength when it is your last shot
   },
 
   /* ======== NOVA PACK ======== */
@@ -1352,5 +1353,36 @@ Object.assign(WEAPON_CFG, {
     fullLift: 190,                 // lift that scores the full drop points
     fallPts: 48,                   // points for the drop
     timeout: 4,                    // safety seconds before the effect ends
+  },
+});
+
+/* Gambit Pack */
+Object.assign(WEAPON_CFG, {
+  overcharge: {
+    enabled: true, starter: false, price: 660,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 40, ratingBlast: 24, aiValue: 40, aiReach: 70,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 26,               // radius of the shell's own blast
+    blastPts: 14,                  // points at the centre of that blast
+    bonus: .6,                     // extra share your next hit scores
+  },
+  thornguard: {
+    enabled: true, starter: false, price: 660,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 36, ratingBlast: 24, aiValue: 36, aiReach: 70,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 26,               // radius of the shell's own blast
+    blastPts: 14,                  // points at the centre of that blast
+    reflect: .6,                   // share of the enemy's points taken back
+  },
+  siphon: {
+    enabled: true, starter: false, price: 600,
+    damage: 1, radius: 1, kick: 1,
+    ratingPower: 34, ratingBlast: 26, aiValue: 34, aiReach: 70,
+    speed: 1, gravity: 1, wind: 1, hitRadius: 3,
+    blastRadius: 28,               // radius of the shell's own blast
+    blastPts: 18,                  // points at the centre of that blast
+    catchRange: 120,               // how near the enemy the shell must land
   },
 });

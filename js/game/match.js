@@ -70,6 +70,7 @@ function beginTurn() {
   me.fuelMax = (me.mdl ? me.mdl.moves : 4) * TUNE.movement.fuelPerMove; me.fuel = me.fuelMax; me.walk = 0; me.drive = 0; me.vo = 0;
   if (me.entombed) { if (World.isBuried(me)) { me.fuel = TUNE.movement.fuelPerMove; FX.text(me.x, me.y - 74, 'DIGGING OUT', '#e8c89a', 22, 1.4); } else me.entombed = null; }
   trapsAtTurnStart(me);
+  if (me.siphoned) { me.siphoned = false; me.fuel = 0; FX.text(me.x, me.y - 74, 'NO FUEL', '#ffa0c0', 22, 1.5); }
   if (me.loan) FX.text(me.x, me.y - 96, 'LOAN DUE: STANDARD SHELL', '#ff6a6a', 22, 1.8);
   if (!me.weapons.includes(me.sel)) me.sel = me.weapons[0];
   G.st = me.ai ? 'ai' : 'aim'; G.quietT = 0; G.busyT = 0;

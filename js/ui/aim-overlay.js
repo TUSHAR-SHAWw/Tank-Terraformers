@@ -34,11 +34,12 @@ function drawAimOverlay(c) {
     ex = a.x + (ex - a.x) * AIM_SHOW; ey = a.y + (ey - a.y) * AIM_SHOW;
     c.globalAlpha = .55; c.strokeStyle = t.color; c.lineWidth = 2; c.setLineDash([3, 8]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
     if (AIM_SHOW >= 1) { c.globalAlpha = .9; c.beginPath(); c.arc(ex, ey, 7, 0, TAU); c.stroke(); }
-  } else if (!(wp && wp.ai.eval === 'hop')) {
+  } else if (!(wp && wp.ai.eval === 'hop') && !World.enemyOf(t).cloak) {
     const g = wp ? wp.flight.g : 1, en = World.enemyOf(t); let x = a.x, y = a.y, vx = a.vx, vy = a.vy; const dt = 1 / 60;
     const pts = [[a.x, a.y]]; let steps = 0;
     for (let i = 0; i < 420; i++) {
-      vy += GRAV * g * dt; /* the aim preview ignores wind: players must read the wind bar themselves */ x += vx * dt; y += vy * dt; steps = i + 1;
+      vy += GRAV * g * dt; /* the aim preview ignores wind: players must read the wind bar themselves */ const bx = x; x += vx * dt; y += vy * dt; steps = i + 1;
+      for (const e of World.traps) { const w = e.wall; if (w && y >= w.top && (bx - w.x) * (x - w.x) < 0) { x = 2 * w.x - x; vx = -vx; pts.push([w.x, y]); } }
       if (i % 4 === 3) pts.push([x, y]);
       if (x < -40 || x > VW + 40 || y > VH + 10 || (y > 0 && T.solid(x, y)) || (en && Math.hypot(x - en.x, y - (en.y - 12)) < en.r + 3)) break;
     }

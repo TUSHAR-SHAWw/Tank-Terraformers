@@ -152,6 +152,9 @@ Object.assign(ICON_DRAW, {
 });
 
 Object.assign(ICON_DRAW, {
+  overcharge(c, col) { IP.bolt(c, 48, 46, 1.4, col, '#ffb020'); IP.ground(c, 84); },
+  thornguard(c, col) { IP.ground(c, 80); IP.tank(c, 48, 80, 1, '#8ac8ff'); IP.star(c, 48, 44, 26, 16, col, .75); },
+  siphon(c, col) { IP.ground(c, 80); IP.tank(c, 30, 80, 1, '#8ac8ff'); IP.drop(c, 70, 34, 1.6, col); IP.arrow(c, 42, 58, 66, 44, col, 4); },
   tether(c, col) { IP.ground(c, 80); IP.tank(c, 68, 80, 1, '#8ac8ff'); IP.line(c, [[18, 78], [68, 62]], 4, col, [6, 5]); IP.ball(c, 18, 76, 8, col); },
   fuelspill(c, col) { IP.ground(c, 72); c.fillStyle = col; c.beginPath(); c.ellipse(48, 72, 34, 8, 0, 0, TAU); c.fill(); IP.drop(c, 48, 36, 2, col); IP.flame(c, 74, 56, .7); },
   windanchor(c, col) { for (const y of [28, 48, 68]) IP.arrow(c, 14, y, 80, y, col, 5); },

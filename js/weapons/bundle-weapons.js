@@ -188,12 +188,12 @@ def('corrosionmine', 'Corrosion Mine', { cat: 'Trap', color: '#c8ff5a', desc: 'A
       return false; } })); } });
 
 /* ===================== MIRAGE PACK ===================== */
-def('cloakshell', 'Cloak Shell', { cat: 'Tactical', color: '#b8a8ff', desc: 'Hides your tank for one turn, so the bot has to guess where you are and aims wide.',
+def('cloakshell', 'Cloak Shell', { cat: 'Tactical', color: '#b8a8ff', desc: 'Hides your tank for one turn: the enemy gets no aim guide, and the bot aims wide.',
   fire(w, t, a) { const P = WP.cloakshell; w.proj(shot(t, a, { color: '#d0c8ff', trail: '#8a7aff', boom: { r: P.blastRadius, pts: P.blastPts },
-    onHit(p, w) { BOOM(w, p); const o = p.owner; if (o) { o.cloak = { error: rnd(P.aimErrorMin, P.aimErrorMax) }; FX.ring(o.x, o.y - 12, 8, 64, .5, '#b8a8ff'); FX.text(o.x, o.y - 74, 'CLOAKED', '#c8b8ff', 22, 1.4); SFX.wfire('cloakshell'); for (let i = 0; i < 16; i++) FX.spark(o.x + rnd(-16, 16), o.y - 14 + rnd(-10, 10), rnd(TAU), rnd(60, 180), rnd(.3, .6), 2, '#c8b8ff', 0); } return false; } })); } });
+    onHit(p, w) { BOOM(w, p); const o = p.owner; if (o) { o.cloak = { error: rnd(P.aimErrorMin, P.aimErrorMax), turns: 2 }; FX.ring(o.x, o.y - 12, 8, 64, .5, '#b8a8ff'); FX.text(o.x, o.y - 74, 'CLOAKED', '#c8b8ff', 22, 1.4); SFX.wfire('cloakshell'); for (let i = 0; i < 16; i++) FX.spark(o.x + rnd(-16, 16), o.y - 14 + rnd(-10, 10), rnd(TAU), rnd(60, 180), rnd(.3, .6), 2, '#c8b8ff', 0); } return false; } })); } });
 def('decoybeacon', 'Decoy Beacon', { cat: 'Smart', color: '#ff8aff', desc: 'Plants a fake tank that draws the bot\'s fire for a turn.',
   fire(w, t, a) { const P = WP.decoybeacon; w.proj(shot(t, a, { color: '#ffb0ff', trail: '#ff4ad8', boom: { r: P.blastRadius, pts: P.blastPts },
-    onHit(p, w) { BOOM(w, p); const x = clamp(p.x, 30, VW - 30), y = T.surfaceY(x, 0); World.decoy = { x, y, owner: p.owner };
+    onHit(p, w) { BOOM(w, p); const x = clamp(p.x, 30, VW - 30), y = T.surfaceY(x, 0); World.decoy = { x, y, owner: p.owner, turns: 2 };
       FX.ring(x, y - 12, 8, 56, .5, '#ff8aff'); FX.text(x, y - 70, 'DECOY UP', '#ff8aff', 22, 1.3); SFX.pop(); SFX.wfire('decoybeacon'); return false; } })); } });
 def('phaseshift', 'Phase Shift', { cat: 'Burrow', color: '#a08aff', desc: 'A shot that passes through the ground for a short stretch, then turns solid again.',
   fire(w, t, a) { const P = WP.phaseshift; w.proj(shot(t, a, { size: 3.4, color: '#d0c0ff', trail: '#8a6aff', tlen: 30, pierce: P.pierceDepth, pr: P.tunnelRadius, boom: { r: P.blastRadius, pts: P.blastPts, fx: 'void' } })); } });
@@ -234,7 +234,7 @@ def('mirrorwall', 'Mirror Wall', { cat: 'Tactical', color: '#9ad8ff', desc: 'Rai
       draw(c) { c.save(); c.globalAlpha = .75; c.fillStyle = '#9ad8ff'; c.fillRect(x - 3, base - P.height, 6, Math.max(0, T.surfaceY(x, 0) - base + P.height)); c.restore(); } }); SFX.pop(); }); } });
 def('bountymark', 'Bounty Mark', { cat: 'Trap', color: '#ffd24a', desc: 'Marks a patch of ground. If the enemy is still on it after their next turn, you score big.',
   fire(w, t, a) { const P = WP.bountymark; newShot(w, t, a, '#ffd24a', P, (p, w) => { BOOM(w, p); const o = p.owner, x = clamp(p.x, 20, VW - 20);
-    setTrap({ turns: 2, update() { }, pay(w) { this.dead = true; const en = w.enemyOf(o); if (Math.abs(en.x - x) <= P.markHalfWidth) { w.award(o, en, P.bountyPts, false, 'bountymark'); FX.text(en.x, en.y - 70, 'BOUNTY!', '#ffd24a', 24, 1.6); } },
+    setTrap({ turns: 2, x, owner: o, update() { }, pay(w) { this.dead = true; const en = w.enemyOf(o); if (Math.abs(en.x - x) <= P.markHalfWidth) { w.award(o, en, P.bountyPts, false, 'bountymark'); FX.text(en.x, en.y - 70, 'BOUNTY!', '#ffd24a', 24, 1.6); } },
       onTurn(w) { if (--this.turns <= 0) this.pay(w); },
       draw(c) { const y = T.surfaceY(x, 0); c.save(); c.strokeStyle = '#ffd24a'; c.lineWidth = 3; c.setLineDash([8, 6]); c.beginPath(); c.moveTo(x - P.markHalfWidth, y - 3); c.lineTo(x + P.markHalfWidth, y - 3); c.stroke(); c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x, y - 34); c.stroke(); c.setLineDash([]); c.fillStyle = '#ffd24a'; c.fillRect(x, y - 34, 14, 9); c.restore(); } }); }); } });
 def('swap', 'Swap', { cat: 'Tactical', color: '#b08aff', desc: 'Land near the enemy and you trade places, holes, traps and all.',
@@ -242,10 +242,21 @@ def('swap', 'Swap', { cat: 'Tactical', color: '#b08aff', desc: 'Land near the en
     if (hyp(en.x - p.x, (en.y - 12) - p.y) > P.catchRange) { FX.text(p.x, p.y - 40, 'SWAP MISSED', '#b08aff', 20, 1.2); return; }
     const A = { x: o.x, y: o.y, e: o.entombed }, B = { x: en.x, y: en.y, e: en.entombed };
     for (const [tk, to] of [[o, B], [en, A]]) { tk.x = to.x; tk.y = tk.fallY = to.y; tk.entombed = to.e; tk.air = !to.e; tk.vx = tk.vy = 0; tk.walk = 0; tk.fallBy = null; FX.ring(tk.x, tk.y - 12, 8, 60, .4, '#b08aff'); } SFX.whoosh(); }); } });
-def('loanshot', 'Loan Shot', { cat: 'Blast', color: '#ff6a6a', desc: 'A huge blast now. On your next turn, whatever weapon you give up fires as a Standard Shell.',
-  fire(w, t, a) { const P = WP.loanshot; t.loan = true; newShot(w, t, a, '#ff6a6a', P, (p, w) => BOOM(w, p)); } });
+def('loanshot', 'Loan Shot', { cat: 'Blast', color: '#ff6a6a', desc: 'A huge blast now. On your next turn, whatever weapon you give up fires as a Standard Shell. Half strength as your last shot.',
+  fire(w, t, a) { const P = WP.loanshot, last = !G.practice && !t.weapons.length; t.loan = !last;   // with no next turn to repay it, the loan is only half as strong
+    newShot(w, t, a, '#ff6a6a', P, (p, w) => BOOM(w, p, last ? { pts: P.blastPts * P.lastShare } : null)); } });
 def('echo', 'Echo', { cat: 'Smart', color: '#ff8aff', desc: 'Fires a copy of the last weapon your enemy used. With nothing to copy, it is a Standard Shell.',
   fire(w, t, a) { WMAP.shell.fire(w, t, a); } });   // fireNow resolves Echo to the copied weapon (firingId); this is only for the title demo
+
+/* ===================== GAMBIT PACK ===================== */
+def('overcharge', 'Overcharge', { cat: 'Tactical', color: '#ffef5a', desc: 'A light shot that charges your barrel: your next hit scores much more.',
+  fire(w, t, a) { const P = WP.overcharge; newShot(w, t, a, '#ffef5a', P, (p, w) => { BOOM(w, p); const o = p.owner; o.charged = true; FX.text(o.x, o.y - 74, 'OVERCHARGED', '#ffef5a', 22, 1.4); }); } });
+def('thornguard', 'Thorn Guard', { cat: 'Tactical', color: '#8aff8a', desc: 'Until your next turn, an enemy who hits you loses points for it. A bait: stay where they can reach you.',
+  fire(w, t, a) { const P = WP.thornguard; newShot(w, t, a, '#8aff8a', P, (p, w) => { BOOM(w, p); const o = p.owner; o.thorns = { turns: 2 }; FX.ring(o.x, o.y - 12, 8, 50, .5, '#8aff8a'); FX.text(o.x, o.y - 74, 'THORNS UP', '#8aff8a', 22, 1.4); }); } });
+def('siphon', 'Fuel Siphon', { cat: 'Smart', color: '#ffa0c0', desc: 'Land near the enemy to drain its tank: it cannot drive on its next turn.',
+  fire(w, t, a) { const P = WP.siphon; newShot(w, t, a, '#ffa0c0', P, (p, w) => { BOOM(w, p); const en = w.enemyOf(p.owner);
+    if (hyp(en.x - p.x, (en.y - 12) - p.y) > P.catchRange) { FX.text(p.x, p.y - 40, 'SIPHON MISSED', '#ffa0c0', 20, 1.2); return; }
+    en.siphoned = true; FX.text(en.x, en.y - 64, 'SIPHONED', '#ffa0c0', 22, 1.4); }); } });
 
 /* ---- extras: cloak ring, decoy tank, and what the bot aims at for a cloaked or decoyed enemy ---- */
 function bundleAimTarget(me, enemy) {
@@ -280,21 +291,25 @@ function drawBundleExtras(c) {
   for (const tk of W.tanks) if (tk.tether) { c.save(); c.strokeStyle = '#7affc8'; c.lineWidth = 2; c.setLineDash([4, 5]); c.beginPath(); c.moveTo(tk.tether.x, T.surfaceY(tk.tether.x, 0)); c.lineTo(tk.x, tk.y - 12); c.stroke(); c.restore(); }
   c.restore();
 }
-{ const _reset = World.reset; World.reset = function (o) { this.traps.length = 0; this.windLock = null; return _reset.call(this, o); }; }
+{ const _reset = World.reset; World.reset = function (o) { this.traps.length = 0; this.windLock = null; this.decoy = null; return _reset.call(this, o); }; }
 { const _update = World.update; World.update = function (dt) { _update.call(this, dt); if (!this.traps.length || G.st === 'over') return; this.litSpills(); for (const e of this.traps) if (!e.dead) e.update(dt, this); this.traps = this.traps.filter(e => !e.dead); }; }
 { const _canGrow = World.canGrow; World.canGrow = function () { return !this.traps.length && _canGrow.call(this); }; }   // a screen resize must not move the map out from under a trap
 /* ---- hooks for the strategy weapons ---- */
 const trapReach = (x, o) => (o.r || 40) + x;
 { const _award = World.award; World.award = function (owner, tk, pts, cont, cid) {
     const th = tk.tether; if (th && th.owner === owner && !cont && pts > 0 && cid !== 'tether') { const P = WP.tether, bonus = Math.min(P.maxBonus, Math.abs(tk.x - th.x) * P.bonusPerPx); tk.tether = null; if (bonus >= 1) { pts += bonus; FX.text(tk.x, tk.y - 80, 'TETHER +' + Math.round(bonus), '#7affc8', 22, 1.4); } }
-    return _award.call(this, owner, tk, pts, cont, cid); }; }
+    const hit = !cont && pts > 0 && owner && tk !== owner;
+    if (hit && owner.charged && cid !== 'overcharge') { owner.charged = false; pts *= 1 + WP.overcharge.bonus; FX.text(tk.x, tk.y - 96, 'OVERCHARGE!', '#ffef5a', 22, 1.4); }
+    const before = owner ? owner.score : 0, r = _award.call(this, owner, tk, pts, cont, cid);
+    if (hit && tk.thorns && owner.score > before) { const back = (owner.score - before) * WP.thornguard.reflect; owner.score -= back; owner.turnPts -= back; FX.text(owner.x, owner.y - 70, 'THORNS -' + Math.round(back), '#8aff8a', 22, 1.4); }
+    return r; }; }
 { const _explode = World.explode; World.explode = function (x, y, o) { const r = _explode.call(this, x, y, o);
     if (o && ['fire', 'elec', 'nuke'].includes(o.fx)) for (const e of this.traps) if (e.spill && Math.abs(e.spill.x - x) < trapReach(e.spill.half, o)) e.ignite(o.owner, this);
     return r; }; }
 World.litSpills = function () { for (const e of this.traps) if (e.spill) for (const b of this.blobs) if ((b.kind === 'fire' || b.kind === 'lava') && !b.dead && Math.abs(b.x - e.spill.x) < e.spill.half && Math.abs(b.y - T.surfaceY(b.x, 0)) < 16) { e.ignite(b.owner, this); break; } };
 World.bounceOffWalls = function (p) { for (const e of this.traps) { const W = e.wall; if (!W || e.dead || p.y < W.top) continue;
     if ((p.px - W.x) * (p.x - W.x) < 0) { p.x = 2 * W.x - p.x; p.vx = -p.vx; SFX.bounce(); FX.ring(W.x, p.y, 3, 24, .2, '#9ad8ff'); } } };
-{ const _zoneTurn = World.zoneTurn; World.zoneTurn = function () { _zoneTurn.call(this); for (const e of this.traps) if (!e.dead && e.onTurn) e.onTurn(this); this.traps = this.traps.filter(e => !e.dead); }; }
+{ const _zoneTurn = World.zoneTurn; World.zoneTurn = function () { _zoneTurn.call(this); for (const t of this.tanks) { if (t.thorns && --t.thorns.turns <= 0) t.thorns = null; if (t.cloak && --t.cloak.turns <= 0) t.cloak = null; } if (this.decoy && --this.decoy.turns <= 0) this.decoy = null; for (const e of this.traps) if (!e.dead && e.onTurn) e.onTurn(this); this.traps = this.traps.filter(e => !e.dead); }; }
 World.settleBounties = function () { for (const e of this.traps) if (!e.dead && e.pay && e.turns === 1) e.pay(this); };
 { const _setWind = World.setWind; World.setWind = function (mode, first) { if (first) this.windLock = null; _setWind.call(this, mode, first); const L = this.windLock; if (L && L.turns > 0) { L.turns--; this.wind = L.value; this.windMax = Math.max(this.windMax, Math.abs(L.value)); } }; }
 { const _worldDraw = World.draw; World.draw = function (c) { _worldDraw.call(this, c); drawBundleExtras(c); }; }
