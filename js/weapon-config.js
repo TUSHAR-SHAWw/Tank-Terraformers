@@ -978,6 +978,7 @@ Object.assign(WEAPON_CFG, {
     blobSize: 2.8,                 // size of a burning blob
     burnPerSecond: 3,              // points per second to a tank touching a blob
     viscosity: .04,                // how slowly it flows
+    tacticBonus: .6,               // extra share scored when its tactic condition is met
   },
   fuelspill: {
     enabled: true, starter: false, price: 580,
@@ -1007,6 +1008,7 @@ Object.assign(WEAPON_CFG, {
     blobSize: 4.5,                 // size of a burning blob
     burnPerSecond: 4.5,            // points per second to a tank touching a blob
     viscosity: .07,                // how slowly it flows
+    tacticBonus: .5,               // extra share scored when its tactic condition is met
   },
 
   /* ======== TEMPEST PACK ======== */
@@ -1035,6 +1037,7 @@ Object.assign(WEAPON_CFG, {
     shockPts: 30,                  // points of each shock
     shockCd: .55,                  // seconds between shocks
     shockLift: 140,                // upward nudge the shock gives a tank
+    tacticBonus: .6,               // extra share scored when its tactic condition is met
   },
   thunderhead: {
     enabled: true, starter: false, price: 700,
@@ -1052,6 +1055,7 @@ Object.assign(WEAPON_CFG, {
     boltLength: 320,               // longest bolt
     boltPts: 16,                   // points of each bolt
     boltCarve: 7,                  // crater a bolt leaves
+    tacticBonus: .4,               // extra share scored when its tactic condition is met
   },
 
   /* ======== DEMOLITION PACK ======== */
@@ -1064,6 +1068,7 @@ Object.assign(WEAPON_CFG, {
     blastPts: 72,                  // points at the centre of that blast
     fuse: 1.6,                     // seconds between sticking and exploding
     beepInterval: .3,              // seconds between beeps
+    tacticBonus: .4,               // extra share scored when its tactic condition is met
   },
   bunkerbuster: {
     enabled: true, starter: false, price: 640,
@@ -1097,6 +1102,7 @@ Object.assign(WEAPON_CFG, {
     crackRadius: 12,               // radius of terrain removed along the crack
     crackWidth: 16,                // a tank this close to the crack is hit once
     crackPts: 12,                  // points for a tank on the crack (fall damage adds to it)
+    tacticBonus: .6,               // extra share scored when its tactic condition is met
   },
 
   /* ======== ORBIT PACK ======== */
@@ -1133,6 +1139,7 @@ Object.assign(WEAPON_CFG, {
     hitRange: 26,                  // a tank this close to a beam is hit
     hitPts: 26,                    // points of a beam hit
     hitLift: 160,                  // upward speed given to a tank hit
+    tacticBonus: .6,               // extra share scored when its tactic condition is met
   },
 
   /* ======== FOUNDRY PACK ======== */
@@ -1160,6 +1167,7 @@ Object.assign(WEAPON_CFG, {
     slugSpeed: 200,                // starting fall speed of a slug
     slugRadius: 36,                // blast radius of a slug
     slugPts: 20,                   // points of a slug
+    tacticBonus: .35,              // extra share scored when its tactic condition is met
   },
   steelstorm: {
     enabled: true, starter: false, price: 680,
@@ -1173,6 +1181,7 @@ Object.assign(WEAPON_CFG, {
     jitter: 1.5,                   // random angle on each bolt (degrees, +/-)
     bounces: 3,                    // bounces or ricochets before it bursts
     bounciness: .8,                // bounce strength
+    tacticBonus: .5,               // extra share scored when its tactic condition is met
   },
 
   /* ======== QUAKE PACK ======== */
@@ -1233,6 +1242,7 @@ Object.assign(WEAPON_CFG, {
     chainPts: 34,                  // points of the first chain hit
     chainFalloff: .7,              // each next link scores this share
     chainLift: 170,                // upward speed given to a chained tank
+    tacticBonus: .4,               // extra share scored when its tactic condition is met
   },
   supernova: {
     enabled: true, starter: false, price: 680,
@@ -1245,6 +1255,7 @@ Object.assign(WEAPON_CFG, {
     burstRadius: 120,              // radius of the wide ring
     burstPts: 92,                  // points at the centre of the burst
     burstKick: 1.1,                // how hard the ring pushes tanks outward
+    tacticBonus: .3,               // extra share scored when its tactic condition is met
   },
 
   /* ======== VENOM PACK ======== */
@@ -1269,6 +1280,7 @@ Object.assign(WEAPON_CFG, {
     gasSpeed: 90,                  // how fast the cloud spreads (px/s)
     gasTime: 3,                    // seconds the cloud lasts
     gasDps: 12,                    // points per second to any tank inside
+    tacticBonus: .6,               // extra share scored when its tactic condition is met
   },
   corrosionmine: {
     enabled: true, starter: false, price: 640,
@@ -1339,6 +1351,7 @@ Object.assign(WEAPON_CFG, {
     diveHeight: 20,                // it must still be this high above the enemy
     diveSpeed: 300,                // downward speed of the dive
     diveGravity: 1.1,              // gravity during the dive
+    tacticBonus: .4,               // extra share scored when its tactic condition is met
   },
   skyhook: {
     enabled: true, starter: false, price: 660,

@@ -149,6 +149,8 @@ Each bundle weapon has its numbers in `js/weapon-config.js` (appended with `Obje
 Strategy weapons (Tether, Fuel Spill, Wind Anchor, Mirror Wall, Bounty Mark, Swap, Loan Shot, Echo) hook `World` at the end of `bundle-weapons.js`; Loan Shot and Echo resolve through `firingId()` in `js/weapons/core.js`.
 Cloak Shell and Decoy Beacon work through `bundleAimTarget()` (in `js/weapons/bundle-weapons.js`): the bot aims 120 to 180 px beside a cloaked tank, or at the fake tank, for one shot, then the effect is consumed.
 
+Thirteen of the damage weapons have a tactic bonus: they score more when a board condition is met (`TACTICS` in `js/weapons/bundle-weapons.js`, size = `tacticBonus`).
+
 ## Shop prices and the random-weapon ad
 
 - Tank models cost 3x and paints 2x the old prices (edit `price` in `js/data/tanks.js`); "New stock" costs 100 (`economy.restockCost` in `js/game-config.js`).

@@ -48,7 +48,7 @@ def('thunderhead', 'Thunderhead', { cat: 'Sky', color: '#9a9aff', desc: 'Forms a
 /* ===================== DEMOLITION PACK ===================== */
 def('sticky', 'Sticky Charge', { cat: 'Trap', color: '#ffd24a', desc: 'Sticks to the ground or a tank, beeps, then explodes. It moves with a tank it is stuck to.',
   fire(w, t, a) { const P = WP.sticky; w.proj(shot(t, a, { size: 3.2, color: '#ffe27a', trail: '#ffb347', boom: { r: P.blastRadius, pts: P.blastPts },
-    onHit(p, w, h) { if (h.tank) { p.mode = 'stick'; p.stickTo = h.tank; p.side = (p.x < h.tank.x ? -1 : 1) * 14; } else { p.mode = 'stick'; p.stickTo = null; p.x = p.px; p.y = p.py; }
+    onHit(p, w, h) { for (const tk of w.tanks) tk.stickyBy = null; if (h.tank) { h.tank.stickyBy = p.owner; p.mode = 'stick'; p.stickTo = h.tank; p.side = (p.x < h.tank.x ? -1 : 1) * 14; } else { p.mode = 'stick'; p.stickTo = null; p.x = p.px; p.y = p.py; }
       p.fuse = P.fuse; p.beep = 0; p.frozen = true; p.vx = p.vy = 0; p.hitTanks = false; p.trl.length = 0; return true; },
     update(p, dt, w) { if (p.mode !== 'stick') return; if (p.stickTo) { p.x = p.stickTo.x + p.side; p.y = p.stickTo.y - 16; }
       p.fuse -= dt; p.beep -= dt; if (p.beep <= 0) { p.beep = P.beepInterval; SFX.tick(); FX.ring(p.x, p.y, 2, 12, .15, '#ffd24a'); }
@@ -294,15 +294,41 @@ function drawBundleExtras(c) {
 { const _reset = World.reset; World.reset = function (o) { this.traps.length = 0; this.windLock = null; this.decoy = null; return _reset.call(this, o); }; }
 { const _update = World.update; World.update = function (dt) { _update.call(this, dt); if (!this.traps.length || G.st === 'over') return; this.litSpills(); for (const e of this.traps) if (!e.dead) e.update(dt, this); this.traps = this.traps.filter(e => !e.dead); }; }
 { const _canGrow = World.canGrow; World.canGrow = function () { return !this.traps.length && _canGrow.call(this); }; }   // a screen resize must not move the map out from under a trap
+/* ---- tactic bonuses: these weapons score extra when the board is set up for them (size: tacticBonus in weapon-config.js) ---- */
+const inPit = t => [-70, 70].every(d => T.surfaceY(clamp(t.x + d, 4, VW - 4), 0) < t.y - 18);
+const cannotMove = t => !!(t.siphoned || t.entombed || World.inZone('sand', t) || World.inZone('glue', t));
+const apart = (a, b) => Math.abs(a.x - b.x);
+const TACTICS = {
+  firewall:      ['if the enemy did not drive on its last turn',     (o, t) => t.stayed],
+  volcano:       ['if the enemy is down in a pit or crater',         (o, t) => inPit(t)],
+  toxicbloom:    ['if the enemy cannot drive (glue, sand, siphon)',  (o, t) => cannotMove(t)],
+  balllightning: ['if the enemy is close to a Mirror Wall',          (o, t) => World.traps.some(e => e.wall && Math.abs(e.wall.x - t.x) < 160)],
+  thunderhead:   ['if the enemy is higher than you',                 (o, t) => t.y < o.y - 40],
+  sticky:        ['if the charge sticks straight onto the tank',     (o, t) => t.stickyBy === o],
+  faultline:     ['if the enemy is near the edge of the map',        (o, t) => Math.min(t.x, VW - t.x) < 220],
+  triplebeam:    ['if the enemy is hiding behind a hill',            (o, t) => !clearLine(o.x, o.y - 19, t.x, t.y - 12, 0)],
+  ironrain:      ['in a strong wind',                                (o, t) => World.windMax > 0 && Math.abs(World.wind) >= World.windMax * .6],
+  steelstorm:    ['at close range',                                  (o, t) => apart(o, t) < 380],
+  glidebomb:     ['at long range',                                   (o, t) => apart(o, t) > 600],
+  plasmaarc:     ['while you are behind on score',                   (o, t) => o.score < t.score],
+  supernova:     ['if it is one of your last three weapons',         (o, t, held) => held <= 3],
+};
+for (const id in TACTICS) if (WMAP[id]) WMAP[id].desc += ` Scores ${Math.round(WP[id].tacticBonus * 100)}% more ${TACTICS[id][0]}.`;
+/** score multiplier of weapon `id` for `owner` against `tk`; `held` = weapons in hand counting this one */
+const tacticMult = (id, owner, tk, held) => { const T_ = TACTICS[id]; return T_ && owner && tk !== owner && T_[1](owner, tk, held) ? 1 + WP[id].tacticBonus : 1; };
+
 /* ---- hooks for the strategy weapons ---- */
 const trapReach = (x, o) => (o.r || 40) + x;
 { const _award = World.award; World.award = function (owner, tk, pts, cont, cid) {
     const th = tk.tether; if (th && th.owner === owner && !cont && pts > 0 && cid !== 'tether') { const P = WP.tether, bonus = Math.min(P.maxBonus, Math.abs(tk.x - th.x) * P.bonusPerPx); tk.tether = null; if (bonus >= 1) { pts += bonus; FX.text(tk.x, tk.y - 80, 'TETHER +' + Math.round(bonus), '#7affc8', 22, 1.4); } }
     const hit = !cont && pts > 0 && owner && tk !== owner;
     if (hit && owner.charged && cid !== 'overcharge') { owner.charged = false; pts *= 1 + WP.overcharge.bonus; FX.text(tk.x, tk.y - 96, 'OVERCHARGE!', '#ffef5a', 22, 1.4); }
+    const m = tacticMult(cid, owner, tk, owner && owner.weapons ? owner.weapons.length + 1 : 99);
+    if (m > 1 && pts > 0) { pts *= m; if (!cont) FX.text(tk.x, tk.y - 112, 'TACTIC BONUS!', '#ffd24a', 20, 1.3); }
     const before = owner ? owner.score : 0, r = _award.call(this, owner, tk, pts, cont, cid);
     if (hit && tk.thorns && owner.score > before) { const back = (owner.score - before) * WP.thornguard.reflect; owner.score -= back; owner.turnPts -= back; FX.text(owner.x, owner.y - 70, 'THORNS -' + Math.round(back), '#8aff8a', 22, 1.4); }
     return r; }; }
+{ const _dot = World.awardDot; World.awardDot = function (owner, tk, pts, dt, cid) { return _dot.call(this, owner, tk, pts * tacticMult(cid, owner, tk, owner && owner.weapons ? owner.weapons.length + 1 : 99), dt, cid); }; }
 { const _explode = World.explode; World.explode = function (x, y, o) { const r = _explode.call(this, x, y, o);
     if (o && ['fire', 'elec', 'nuke'].includes(o.fx)) for (const e of this.traps) if (e.spill && Math.abs(e.spill.x - x) < trapReach(e.spill.half, o)) e.ignite(o.owner, this);
     return r; }; }

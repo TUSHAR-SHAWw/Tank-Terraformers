@@ -217,7 +217,7 @@ const AI = {
         const s = flightSolve(wp); angle = s.angle; power = s.power;
         const eff = hyp(s.miss, noise); ev = wp.ai.val * clamp(1 - eff / wp.ai.aoe, 0, 1);
       }
-      ev *= 1 + rnd(-.1, .1);
+      ev *= tacticMult(firingId(me, id), me, enemy, me.weapons.length) * (1 + rnd(-.1, .1));   // the bot knows when a weapon's tactic bonus is on
       cand.push({ id, ev, angle, power });
     }
     cand.sort((a, b) => b.ev - a.ev);

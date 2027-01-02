@@ -67,7 +67,7 @@ function trapsAtTurnStart(me) {
 function beginTurn() {
   const me = G.me;
   if (G.pvp) { for (const k in keys) if (k !== '_shift') delete keys[k]; padDrive.dir = 0; }   // a key still held by the last player must not steer the next one G.tanks.forEach(t => t.active = (t === me));
-  me.fuelMax = (me.mdl ? me.mdl.moves : 4) * TUNE.movement.fuelPerMove; me.fuel = me.fuelMax; me.walk = 0; me.drive = 0; me.vo = 0;
+  me.fuelMax = (me.mdl ? me.mdl.moves : 4) * TUNE.movement.fuelPerMove; me.fuel = me.fuelMax; me.startX = me.x; me.walk = 0; me.drive = 0; me.vo = 0;
   if (me.entombed) { if (World.isBuried(me)) { me.fuel = TUNE.movement.fuelPerMove; FX.text(me.x, me.y - 74, 'DIGGING OUT', '#e8c89a', 22, 1.4); } else me.entombed = null; }
   trapsAtTurnStart(me);
   if (me.siphoned) { me.siphoned = false; me.fuel = 0; FX.text(me.x, me.y - 74, 'NO FUEL', '#ffa0c0', 22, 1.5); }
@@ -91,7 +91,7 @@ function fireNow() {
   if (!(G.st === 'aim' || G.st === 'ai') || !me.sel) return;
   const wid = firingId(me), wp = WMAP[wid], i = me.weapons.indexOf(me.sel); if (i < 0) return;
   if (G.practice) { const now = performance.now(); if (now < G.fireAt) return; G.fireAt = now + (G.rapid ? 90 : 0); }
-  me.drive = 0; me.walk = 0;
+  me.drive = 0; me.walk = 0; me.stayed = Math.abs(me.x - me.startX) < 4;
   if (!G.practice) me.weapons.splice(i, 1);
   const picked = me.sel; me.sel = me.lastWid = wid; me.loan = false; me.lastDmg = lockOk(wp); me.stats.shots++; me.turnPts = 0; me.hitThisShot = false; me.impactSet = false; me.recoil = 1;
   G.fired++; G.st = (G.practice && G.rapid) ? 'aim' : 'busy'; G.pend = G.practice; G.busyT = 0; G.quietT = 0; hideTip();
