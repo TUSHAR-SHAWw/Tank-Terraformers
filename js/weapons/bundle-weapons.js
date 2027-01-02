@@ -15,13 +15,6 @@ def('firewall', 'Firewall', { cat: 'Fire', color: '#ff7a2a', desc: 'On landing, 
           this.reach = nr; if (this.reach >= P.flameHalfWidth) this.dead = true; },
         draw(c) { c.save(); c.globalCompositeOperation = 'lighter'; for (const s of [-1, 1]) { const xx = clamp(x0 + s * this.reach, 4, VW - 4), sy = T.surfaceY(xx, y0); if (sy >= VH - 2) continue; c.globalAlpha = .55; c.fillStyle = '#ff7a2a'; c.beginPath(); c.arc(xx, sy - 4, 7, 0, TAU); c.fill(); } c.restore(); } });
       return false; } })); } });
-def('ember', 'Ember Cluster', { cat: 'Fire', color: '#ff9a3a', desc: 'Splits at the top of its arc into {fireballs:word} fireballs, each leaving a small burning patch.',
-  fire(w, t, a) { const P = WP.ember; w.proj(shot(t, a, { color: '#ff9a3a', trail: '#ff5a1a', boom: { r: P.blastRadius, pts: P.blastPts, fx: 'fire' },
-    onApex(p, w) { SFX.pop(); FX.ring(p.x, p.y, 4, 34, .3, '#ff9a3a');
-      for (let i = 0; i < P.fireballs; i++) { const vx = p.vx * P.inheritVx + (i - (P.fireballs - 1) / 2) * P.fireballSpread, vy = p.vy * P.inheritVy + rnd(-P.vyRandom, P.vyRandom);
-        mini(w, p.owner, p.x, p.y, vx, vy, { r: P.fireballRadius, pts: P.fireballPts, fx: 'fire' }, { cid: p.cid, size: 3, color: '#ffb04a', trail: '#ff6a2a',
-          onHit(q, w) { BOOM(w, q); spawnBlobs(w, q, P.burnBlobs, 'fire', { sp0: P.burnSpeedMin, sp: P.burnSpeed, l0: P.burnTime * .8, l1: P.burnTime, s0: P.blobSize * .8, s1: P.blobSize, b: { color: '#ff8a2a', core: '#ffe27a', dps: P.burnPerSecond, visc: P.viscosity } }); return false; } }); }
-      p.dead = true; } })); } });
 def('volcano', 'Volcano', { cat: 'Fire', color: '#ff5a1a', desc: 'Opens a vent that throws out lava for about {duration} seconds. The lava flows downhill and melts the ground.',
   fire(w, t, a) { const P = WP.volcano; w.proj(shot(t, a, { color: '#ff6a2a', trail: '#ff2a0a', boom: { r: P.blastRadius, pts: P.blastPts, fx: 'fire' },
     onHit(p, w) { BOOM(w, p); const vx = clamp(p.x, 16, VW - 16), vy = T.surfaceY(vx, Math.max(0, p.y - 30));       w.effect({ t: 0, acc: 0, update(dt, w) { this.t += dt; this.acc += dt;
@@ -34,12 +27,6 @@ def('volcano', 'Volcano', { cat: 'Fire', color: '#ff5a1a', desc: 'Opens a vent t
       return false; } })); } });
 
 /* ===================== TEMPEST PACK ===================== */
-def('icelance', 'Ice Lance', { cat: 'Fire', color: '#b8ecff', desc: 'Flies fast and flat, punches through thin cover, then shatters into ice shards.',
-  fire(w, t, a) { const P = WP.icelance; w.proj(shot(t, a, { size: 2.6, color: '#e8fbff', trail: '#8adfff', tlen: 40, pierce: P.pierceDepth, pr: P.tunnelRadius, boom: { r: P.blastRadius, pts: P.blastPts, fx: 'ice' },
-    onHit(p, w) { const x0 = p.x, y0 = p.y; BOOM(w, p); SFX.pop();
-      for (let i = 0; i < P.shards; i++) { const ang = -Math.PI / 2 + (i - (P.shards - 1) / 2) * P.shardSpread + rnd(-.15, .15), sp = rnd(P.shardSpeedMin, P.shardSpeedMax);
-        mini(w, p.owner, x0, y0, Math.cos(ang) * sp, Math.sin(ang) * sp, { r: P.shardRadius, pts: P.shardPts, fx: 'tiny' }, { cid: p.cid, g: P.shardGravity, w: .3, life: P.shardLife, size: 2.2, color: '#d8f6ff', trail: '#8adfff' }); }
-      return false; } })); } });
 def('balllightning', 'Ball Lightning', { cat: 'Energy', color: '#7ad8ff', desc: 'A slow bouncing orb that shocks any tank it drifts near, including yours.',
   fire(w, t, a) { const P = WP.balllightning; w.proj(shot(t, a, { size: 4.2, color: '#aef', trail: '#4ab8ff', life: P.life, boom: { r: P.blastRadius, pts: P.blastPts, fx: 'elec' },
     onHit(p, w, h) { if (h.tank || p.bounces >= P.bounces) { BOOM(w, p); return false; } p.bounces++; w.bounce(p, P.bounciness); FX.ring(p.x, p.y, 3, 20, .2, '#7ad8ff'); return true; },
@@ -94,32 +81,6 @@ def('faultline', 'Faultline', { cat: 'Terrain', color: '#ff9a6a', desc: 'A crack
       return false; } })); } });
 
 /* ===================== ORBIT PACK ===================== */
-def('drone', 'Drone Strike', { cat: 'Sky', color: '#7affc8', desc: 'A drone flies to the enemy and drops {bombs:word} small bombs.',
-  fire(w, t, a) { const P = WP.drone; w.proj(shot(t, a, { size: 3, color: '#b8ffe0', trail: '#4ad8a0', boom: { r: P.blastRadius, pts: P.blastPts },
-    onHit(p, w) { BOOM(w, p); const en = w.enemyOf(p.owner), dir = en.x >= p.x ? 1 : -1;
-      w.effect({ t: 0, x: clamp(p.x - dir * 220, -40, VW + 40), y: Math.max(50, p.y - P.droneHeight), acc: 0, dropped: 0,
-        update(dt, w) { this.t += dt; const dx = en.x - this.x; if (Math.abs(dx) > 6) { this.x += Math.sign(dx) * Math.min(Math.abs(dx), P.droneSpeed * dt); }
-          else { this.acc += dt; while (this.acc > P.bombInterval && this.dropped < P.bombs) { this.acc -= P.bombInterval; this.dropped++; SFX.pop();
-              w.proj({ x: this.x + rnd(-P.droneSpread, P.droneSpread), y: this.y + 12, vx: rnd(-8, 8), vy: P.bombDropSpeed, g: 1, w: .2, owner: p.owner, cid: p.cid, r: 2.4, size: 2.6, color: '#8ae8ff', trail: '#4ac8ff', boom: { r: P.bombRadius, pts: P.bombPts, fx: 'small' } }); }
-            if (this.dropped >= P.bombs && this.acc > .5) this.dead = true; } },
-        draw(c) { const x = this.x, y = this.y + Math.sin(this.t * 12) * 2; c.save(); c.translate(x, y);
-          c.strokeStyle = '#9aa8c8'; c.lineWidth = 2; c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.stroke();
-          c.strokeStyle = 'rgba(200,220,255,.55)'; c.lineWidth = 1.6; for (const s of [-16, 16]) { c.beginPath(); c.ellipse(s, -2, 12, 2.6, 0, 0, TAU); c.stroke(); c.beginPath(); c.ellipse(s, -2, 12 * Math.abs(Math.cos(this.t * 26)), 2.6, 0, 0, TAU); c.stroke(); }
-          c.fillStyle = '#e8f2ff'; rrect(c, -8, -5, 16, 10, 4); c.fill(); c.fillStyle = '#ff5a6a'; c.beginPath(); c.arc(5, 0, 2, 0, TAU); c.fill(); c.restore(); } });
-      return false; } })); } });
-def('gravityslam', 'Gravity Slam', { cat: 'Energy', color: '#b08aff', desc: 'Lifts nearby tanks, then slams them down. Weaker, but it ignores cover.',
-  fire(w, t, a) { const P = WP.gravityslam; w.proj(shot(t, a, { color: '#c8a0ff', trail: '#8a4aff', boom: { r: P.blastRadius, pts: P.blastPts, fx: 'void' },
-    onHit(p, w) { const x = p.x; BOOM(w, p); SFX.whoosh(); FX.ring(x, p.y, 10, P.slamRange, .45, '#b08aff');
-      const targets = [];
-      for (const tk of w.tanks) if (Math.abs(tk.x - x) <= P.slamRange) { targets.push(tk); tk.entombed = null; tk.air = true; tk.walk = 0; tk.vx = 0; tk.vy = -P.liftSpeed; tk.fallY = tk.y; tk.fallBy = null; }
-      if (!targets.length) return false;
-      const gone = targets.map(() => false);
-      w.effect({ t: 0, update(dt, w) { this.t += dt; if (this.t < P.hangTime) return;
-          for (let i = 0; i < targets.length; i++) { const tk = targets[i]; if (!tk) continue;
-            if (!gone[i]) { tk.vy = P.slamSpeed; gone[i] = true; FX.ring(tk.x, tk.y - 20, 6, 40, .25, '#b08aff'); }
-            else if (!tk.air) { const f = clamp(1 - Math.abs(tk.x - x) / P.slamRange, 0, 1); w.award(p.owner, tk, P.slamPts * f, false, p.cid); FX.text(tk.x, tk.y - 50, 'SLAM!', '#b08aff', 21, 1.1); FX.explosion(tk.x, tk.y - 6, 26, 'void'); SFX.boom(30); targets[i] = null; } }
-          if (targets.every(q => !q)) this.dead = true; } });
-      return false; } })); } });
 def('triplebeam', 'Triple Beam', { cat: 'Sky', color: '#c8a0ff', desc: 'Marks {beams:word} spots, then fires a narrow beam from orbit at each in turn.',
   fire(w, t, a) { const P = WP.triplebeam; w.proj(shot(t, a, { color: '#e8d8ff', trail: '#b07aff', boom: { r: P.blastRadius, pts: P.blastPts, fx: 'tiny' },
     onHit(p, w) { BOOM(w, p); const spots = []; for (let i = 0; i < P.beams; i++) spots.push(clamp(p.x + (i - (P.beams - 1) / 2) * P.spotSpread + rnd(-6, 6), 12, VW - 12));
@@ -163,19 +124,6 @@ def('steelstorm', 'Steel Storm', { cat: 'Spread', color: '#a8b8d8', desc: 'Fires
     muzzle(a, 10, '#d8e2f8'); } });
 
 /* ===================== QUAKE PACK ===================== */
-def('temblor', 'Temblor', { cat: 'Tactical', color: '#d8b06a', desc: 'A low shockwave that runs along the surface and tips a tank on its side.',
-  fire(w, t, a) { const P = WP.temblor; w.proj(shot(t, a, { color: '#e8c88a', trail: '#b8904a', boom: { r: P.blastRadius, pts: P.blastPts },
-    onHit(p, w) { BOOM(w, p); const x0 = clamp(p.x, 4, VW - 4), y0 = Math.max(0, p.y - 50); SFX.whoosh(); SFX.rumble(); FX.shake = Math.max(FX.shake, 8);
-      w.effect({ t: 0, reach: 0, nextD: 0, paid: {}, update(dt, w) { this.t += dt; const nr = Math.min(P.waveReach, this.reach + P.waveSpeed * dt);
-          while (this.nextD <= nr) { const d = this.nextD; this.nextD += 8;
-            for (const s of [-1, 1]) { if (d === 0 && s < 0) continue; const x = clamp(x0 + s * d, 4, VW - 4), sy = T.surfaceY(x, y0); if (sy >= VH - 2) continue;
-              if (Math.random() < .5) FX.dust(x, sy, 1, rgb(T.theme.d1), 10); if (Math.random() < .08) FX.debris(x, sy - 2, 1, null, 150);
-              for (const tk of w.tanks) { if (this.paid[tk.id] || Math.abs(tk.x - x) > 16) continue; this.paid[tk.id] = 1; const f = clamp(1 - d / P.waveReach, 0, 1);
-                w.award(p.owner, tk, P.wavePts * f, false, p.cid); if (!tk.air) { tk.entombed = null; tk.air = true; tk.walk = 0; tk.vx = s * P.waveTip * (.5 + .5 * f); tk.vy = -P.waveLift * (.5 + .5 * f); tk.fallY = tk.y; tk.fallBy = null; }
-                FX.text(tk.x, tk.y - 64, 'TIP!', '#e8c88a', 21, 1.2); } } }
-          this.reach = nr; if (this.reach >= P.waveReach) this.dead = true; },
-        draw(c) { c.save(); c.globalCompositeOperation = 'lighter'; for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const d = this.reach - k * 14; if (d < 0) continue; const x = clamp(x0 + s * d, 4, VW - 4), sy = T.surfaceY(x, y0); if (sy >= VH - 2) continue; c.globalAlpha = .5 - k * .15; c.fillStyle = '#ffd89a'; c.beginPath(); c.ellipse(x, sy - 2, 10, 5, 0, 0, TAU); c.fill(); } c.restore(); } });
-      return false; } })); } });
 def('sinkhole', 'Sinkhole', { cat: 'Terrain', color: '#b0906a', desc: 'Turns the ground under the impact into a hole that slowly swallows whatever sits above it.',
   fire(w, t, a) { const P = WP.sinkhole; w.proj(shot(t, a, { color: '#c8a880', trail: '#8a6a4a', boom: { r: P.blastRadius, pts: P.blastPts },
     onHit(p, w) { const cx = clamp(p.x, P.holeWidth + 4, VW - P.holeWidth - 4), y0 = T.surfaceY(cx, 0); BOOM(w, p); SFX.rumble();
@@ -186,13 +134,6 @@ def('sinkhole', 'Sinkhole', { cat: 'Terrain', color: '#b0906a', desc: 'Turns the
           if (this.d >= P.holeDepth) this.dead = true; },
         draw(c) { const yy = Math.min(VH - 2, y0 + this.d), r = P.holeWidth * .55; const g = c.createRadialGradient(cx, yy, 2, cx, yy, r); g.addColorStop(0, 'rgba(20,10,10,.6)'); g.addColorStop(1, 'rgba(20,10,10,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(cx, yy, r, r * .6, 0, 0, TAU); c.fill(); } });
       return false; } })); } });
-def('aftershock', 'Aftershock', { cat: 'Blast', color: '#ffb06a', desc: 'Two extra blasts follow the first, each a little weaker and a little off center.',
-  fire(w, t, a) { const P = WP.aftershock; w.proj(shot(t, a, { color: '#ffc07a', trail: '#ff8a3a', boom: { r: P.blastRadius, pts: P.blastPts },
-    onHit(p, w) { const x0 = p.x, y0 = p.y; BOOM(w, p);
-      w.after(P.echoDelay, () => w.explode(x0 + rnd(-P.echoOffsets, P.echoOffsets), y0 + rnd(-P.echoOffsets, P.echoOffsets) * .5, { owner: p.owner, cid: p.cid, r: P.echo1Radius, pts: P.echo1Pts, fx: 'small' }));
-      w.after(P.echoDelay * 2, () => w.explode(x0 + rnd(-P.echoOffsets, P.echoOffsets), y0 + rnd(-P.echoOffsets, P.echoOffsets) * .5, { owner: p.owner, cid: p.cid, r: P.echo2Radius, pts: P.echo2Pts, fx: 'small' }));
-      return false; } })); } });
-
 /* ===================== NOVA PACK ===================== */
 def('sunspot', 'Sunspot', { cat: 'Trap', color: '#ffe27a', desc: 'Leaves a bright flare on the ground for the rest of the match. It fires once at any tank that comes near it.',
   fire(w, t, a) { const P = WP.sunspot; w.proj(shot(t, a, { color: '#fff0a0', trail: '#ffb347', boom: { r: P.blastRadius, pts: P.blastPts },
@@ -223,15 +164,6 @@ def('supernova', 'Supernova', { cat: 'Energy', color: '#ff8a4a', desc: 'Charges 
       return false; } })); } });
 
 /* ===================== VENOM PACK ===================== */
-def('acidcloud', 'Acid Cloud', { cat: 'Fire', color: '#b6ff5a', desc: 'Conjures a caustic cloud that drips acid over a wide area for a few seconds and dissolves the ground.',
-  fire(w, t, a) { const P = WP.acidcloud; w.proj(shot(t, a, { color: '#c6ea6a', trail: '#7aff3a', boom: { r: P.blastRadius, pts: P.blastPts, fx: 'acid' },
-    onHit(p, w) { BOOM(w, p); const cx = p.x, cy = clamp(p.y - P.cloudHeight, P.cloudMinY, P.cloudMaxY); SFX.pop();
-      w.effect({ t: 0, acc: 0, update(dt, w) { this.t += dt; this.acc += dt;
-          while (this.acc > P.interval && this.t < P.duration) { this.acc -= P.interval; mini(w, p.owner, cx + rnd(-P.cloudHalfWidth, P.cloudHalfWidth), cy + rnd(0, 12), rnd(-8, 8), P.dropSpeed, { r: P.dropRadius, pts: P.dropPts, fx: 'tiny', quiet: true, kick: 0, carve: P.dropCarve }, { g: P.dropGravity, w: P.dropWind, cid: p.cid, color: '#c6ea6a', trail: '#8aff3a', tlen: 8, size: 2.2 }); if (Math.random() < .08) SFX.sizzle(); }
-          if (this.t > P.duration) this.dead = true; },
-        draw(c) { const k = Math.max(0, Math.min(1, this.t * 3, (P.duration + .3 - this.t) * 2)); c.save(); c.globalAlpha = .55 * k;
-          for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#4a6a3a' : '#6a8a4a'; c.beginPath(); c.ellipse(cx - 108 + i * 24 + Math.sin(this.t * 2 + i) * 4, cy - 6 + Math.cos(i * 1.7) * 10, 36, 21, 0, 0, TAU); c.fill(); } c.restore(); } });
-      return false; } })); } });
 def('toxicbloom', 'Toxic Bloom', { cat: 'Fire', color: '#8aff5a', desc: 'Bursts into a spreading cloud that hurts any tank inside it, including yours.',
   fire(w, t, a) { const P = WP.toxicbloom; w.proj(shot(t, a, { color: '#a0ff6a', trail: '#4ad83a', boom: { r: P.blastRadius, pts: P.blastPts, fx: 'acid' },
     onHit(p, w) { BOOM(w, p); const cx = p.x, cy = p.y - 8; SFX.sizzle();
@@ -267,17 +199,6 @@ def('phaseshift', 'Phase Shift', { cat: 'Burrow', color: '#a08aff', desc: 'A sho
   fire(w, t, a) { const P = WP.phaseshift; w.proj(shot(t, a, { size: 3.4, color: '#d0c0ff', trail: '#8a6aff', tlen: 30, pierce: P.pierceDepth, pr: P.tunnelRadius, boom: { r: P.blastRadius, pts: P.blastPts, fx: 'void' } })); } });
 
 /* ===================== SKYFALL PACK ===================== */
-def('carpetbomber', 'Carpet Bomber', { cat: 'Sky', color: '#d8ff7a', desc: 'A plane passes over and drops bombs in a line along the shot\'s path.',
-  fire(w, t, a) { const P = WP.carpetbomber; w.proj(shot(t, a, { color: '#e6ff9a', trail: '#a8ff3a', boom: { r: P.blastRadius, pts: P.blastPts },
-    onHit(p, w) { BOOM(w, p); const dir = Math.sign(p.vx) || 1, x0 = clamp(p.x - dir * P.pathHalf, 20, VW - 20), x1 = clamp(p.x + dir * P.pathHalf, 20, VW - 20), step = Math.abs(x1 - x0) / Math.max(1, P.bombs - 1);
-      w.effect({ t: 0, x: x0 - dir * 140, y: P.planeY + rnd(0, 30), dropped: 0, nextX: x0,
-        update(dt, w) { this.t += dt; this.x += dir * P.planeSpeed * dt;
-          if (this.dropped < P.bombs && dir * (this.x - this.nextX) >= 0) { this.dropped++; SFX.pop(); const bx = clamp(this.nextX, 14, VW - 14); this.nextX += dir * step;
-            w.proj({ x: bx, y: this.y + 12, vx: 0, vy: P.bombDrop, g: 1, w: .4, owner: p.owner, cid: p.cid, r: 2.4, size: 3, color: '#e6ff9a', trail: '#a8ff3a', boom: { r: P.bombRadius, pts: P.bombPts, fx: 'small' } }); }
-          if (dir > 0 ? this.x > Math.max(x0, x1) + 160 : this.x < Math.min(x0, x1) - 160) this.dead = true; },
-        draw(c) { c.save(); c.translate(this.x, this.y); c.scale(dir, 1); c.fillStyle = '#c8d4e8'; c.beginPath(); c.moveTo(-26, 0); c.quadraticCurveTo(-8, -8, 18, -4); c.lineTo(26, -8); c.lineTo(24, 2); c.lineTo(-24, 6); c.closePath(); c.fill();
-          c.fillStyle = '#8a98b8'; c.beginPath(); c.moveTo(-10, 0); c.lineTo(-18, -18); c.lineTo(-4, -3); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-10, 2); c.lineTo(-18, 20); c.lineTo(-4, 3); c.closePath(); c.fill(); c.fillStyle = '#e8f2ff'; c.beginPath(); c.arc(16, -1, 3, 0, TAU); c.fill(); c.restore(); } });
-      return false; } })); } });
 def('glidebomb', 'Glide Bomb', { cat: 'Sky', color: '#9ad8ff', desc: 'Glides in a long flat arc and dives into the target late.',
   fire(w, t, a) { const P = WP.glidebomb; w.proj(shot(t, a, { size: 4, color: '#c8ecff', trail: '#6ac8ff', boom: { r: P.blastRadius, pts: P.blastPts },
     update(p, dt, w) { if (p.dived) return; const e = w.enemyOf(p.owner); if (p.t > P.armDelay && Math.abs(p.x - e.x) < P.diveRange && p.y < e.y - P.diveHeight) { p.dived = true; p.g = P.diveGravity; p.w = .1;
@@ -292,6 +213,39 @@ def('skyhook', 'Skyhook', { cat: 'Sky', color: '#ffd8a0', desc: 'Grabs a tank an
           if (!tk.air || this.t > P.timeout) { const lift = Math.max(0, this.start - this.top); if (lift > P.minLift) { const f = clamp((lift - P.minLift) / P.fullLift, 0, 1); w.award(p.owner, tk, P.fallPts * f, false, p.cid); FX.explosion(tk.x, tk.y - 6, 24, 'std'); FX.text(tk.x, tk.y - 60, 'DROPPED!', '#ffd8a0', 22, 1.3); SFX.boom(30); } this.dead = true; } },
         draw(c) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ffe0b0'; c.lineWidth = 1.6; c.globalAlpha = .7; c.beginPath(); c.moveTo(tk.x, Math.max(6, tk.y - 120)); c.lineTo(tk.x, tk.y - 22); c.stroke(); c.beginPath(); c.arc(tk.x, tk.y - 18, 6, 0, TAU); c.stroke(); c.restore(); } });
       return false; } })); } });
+
+/* ===================== STRATEGY WEAPONS ===================== */
+const newShot = (w, t, a, color, P, onHit) => w.proj(shot(t, a, { color, trail: color, boom: { r: P.blastRadius, pts: P.blastPts }, onHit(p, w) { onHit(p, w); return false; } }));
+def('tether', 'Tether', { cat: 'Tactical', color: '#7affc8', desc: 'Hooks an enemy you land near. Your next hit on it scores extra for every step it has moved or been thrown since.',
+  fire(w, t, a) { const P = WP.tether; newShot(w, t, a, '#7affc8', P, (p, w) => { BOOM(w, p); const o = p.owner, en = w.enemyOf(o);
+    if (hyp(en.x - p.x, (en.y - 12) - p.y) > P.catchRange) { FX.text(p.x, p.y - 40, 'TETHER MISSED', '#7affc8', 20, 1.2); return; }
+    en.tether = { x: en.x, owner: o }; FX.text(en.x, en.y - 64, 'TETHERED', '#7affc8', 22, 1.4); }); } });
+def('fuelspill', 'Fuel Spill', { cat: 'Trap', color: '#c89a4a', desc: 'Leaves a pool of fuel that does nothing until fire or electricity touches it. Then it burns, whoever is standing there.',
+  fire(w, t, a) { const P = WP.fuelspill; newShot(w, t, a, '#c89a4a', P, (p, w) => { BOOM(w, p); const x = clamp(p.x, P.halfWidth, VW - P.halfWidth);
+    setTrap({ spill: { x, half: P.halfWidth }, update() { }, ignite(owner, w) { if (this.dead) return; this.dead = true; SFX.rumble();
+        for (let dx = -P.halfWidth; dx <= P.halfWidth; dx += 14) { const bx = x + dx; w.blob({ x: bx, y: T.surfaceY(bx, 0) - 4, vx: 0, vy: 0, flow: false, owner, cid: 'fuelspill', kind: 'fire', color: '#ff8a2a', core: '#ffe27a', dps: P.burnPerSecond, visc: .05, life: P.burnTime, size: P.blobSize }); } },
+      draw(c) { c.save(); c.strokeStyle = 'rgba(200,154,74,.9)'; c.lineWidth = 5; c.beginPath(); for (let dx = -P.halfWidth; dx <= P.halfWidth; dx += 6) { const y = T.surfaceY(x + dx, 0) - 1; if (dx === -P.halfWidth) c.moveTo(x + dx, y); else c.lineTo(x + dx, y); } c.stroke(); c.restore(); } }); }); } });
+def('windanchor', 'Wind Anchor', { cat: 'Tactical', color: '#b8ecff', desc: 'Sets the wind for the next two turns. It blows the way you fired, harder the more power you used.',
+  fire(w, t, a) { const P = WP.windanchor, value = Math.round((a.vx < 0 ? -1 : 1) * P.maxWind * t.power / 10) / 10; newShot(w, t, a, '#b8ecff', P, (p, w) => { BOOM(w, p);
+    w.windLock = { value, turns: P.turns }; w.wind = value; w.windMax = Math.max(w.windMax, Math.abs(value)); FX.text(p.x, p.y - 46, 'WIND SET', '#b8ecff', 22, 1.4); }); } });
+def('mirrorwall', 'Mirror Wall', { cat: 'Tactical', color: '#9ad8ff', desc: 'Raises a thin barrier that bounces every shell back, yours too. Lasts four turns.',
+  fire(w, t, a) { const P = WP.mirrorwall; newShot(w, t, a, '#9ad8ff', P, (p, w) => { BOOM(w, p); const x = clamp(p.x, 30, VW - 30), base = T.surfaceY(x, 0);
+    setTrap({ wall: { x, top: base - P.height }, turns: P.turns + 1, update() { }, onTurn() { if (--this.turns <= 0) this.dead = true; },
+      draw(c) { c.save(); c.globalAlpha = .75; c.fillStyle = '#9ad8ff'; c.fillRect(x - 3, base - P.height, 6, Math.max(0, T.surfaceY(x, 0) - base + P.height)); c.restore(); } }); SFX.pop(); }); } });
+def('bountymark', 'Bounty Mark', { cat: 'Trap', color: '#ffd24a', desc: 'Marks a patch of ground. If the enemy is still on it after their next turn, you score big.',
+  fire(w, t, a) { const P = WP.bountymark; newShot(w, t, a, '#ffd24a', P, (p, w) => { BOOM(w, p); const o = p.owner, x = clamp(p.x, 20, VW - 20);
+    setTrap({ turns: 2, update() { }, pay(w) { this.dead = true; const en = w.enemyOf(o); if (Math.abs(en.x - x) <= P.markHalfWidth) { w.award(o, en, P.bountyPts, false, 'bountymark'); FX.text(en.x, en.y - 70, 'BOUNTY!', '#ffd24a', 24, 1.6); } },
+      onTurn(w) { if (--this.turns <= 0) this.pay(w); },
+      draw(c) { const y = T.surfaceY(x, 0); c.save(); c.strokeStyle = '#ffd24a'; c.lineWidth = 3; c.setLineDash([8, 6]); c.beginPath(); c.moveTo(x - P.markHalfWidth, y - 3); c.lineTo(x + P.markHalfWidth, y - 3); c.stroke(); c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x, y - 34); c.stroke(); c.setLineDash([]); c.fillStyle = '#ffd24a'; c.fillRect(x, y - 34, 14, 9); c.restore(); } }); }); } });
+def('swap', 'Swap', { cat: 'Tactical', color: '#b08aff', desc: 'Land near the enemy and you trade places, holes, traps and all.',
+  fire(w, t, a) { const P = WP.swap; newShot(w, t, a, '#b08aff', P, (p, w) => { BOOM(w, p); const o = p.owner, en = w.enemyOf(o);
+    if (hyp(en.x - p.x, (en.y - 12) - p.y) > P.catchRange) { FX.text(p.x, p.y - 40, 'SWAP MISSED', '#b08aff', 20, 1.2); return; }
+    const A = { x: o.x, y: o.y, e: o.entombed }, B = { x: en.x, y: en.y, e: en.entombed };
+    for (const [tk, to] of [[o, B], [en, A]]) { tk.x = to.x; tk.y = tk.fallY = to.y; tk.entombed = to.e; tk.air = !to.e; tk.vx = tk.vy = 0; tk.walk = 0; tk.fallBy = null; FX.ring(tk.x, tk.y - 12, 8, 60, .4, '#b08aff'); } SFX.whoosh(); }); } });
+def('loanshot', 'Loan Shot', { cat: 'Blast', color: '#ff6a6a', desc: 'A huge blast now. On your next turn, whatever weapon you give up fires as a Standard Shell.',
+  fire(w, t, a) { const P = WP.loanshot; t.loan = true; newShot(w, t, a, '#ff6a6a', P, (p, w) => BOOM(w, p)); } });
+def('echo', 'Echo', { cat: 'Smart', color: '#ff8aff', desc: 'Fires a copy of the last weapon your enemy used. With nothing to copy, it is a Standard Shell.',
+  fire(w, t, a) { WMAP.shell.fire(w, t, a); } });   // fireNow resolves Echo to the copied weapon (firingId); this is only for the title demo
 
 /* ---- extras: cloak ring, decoy tank, and what the bot aims at for a cloaked or decoyed enemy ---- */
 function bundleAimTarget(me, enemy) {
@@ -323,9 +277,24 @@ function drawBundleExtras(c) {
     c.restore();
   }
   for (const e of W.traps) if (!e.dead) e.draw(c);
+  for (const tk of W.tanks) if (tk.tether) { c.save(); c.strokeStyle = '#7affc8'; c.lineWidth = 2; c.setLineDash([4, 5]); c.beginPath(); c.moveTo(tk.tether.x, T.surfaceY(tk.tether.x, 0)); c.lineTo(tk.x, tk.y - 12); c.stroke(); c.restore(); }
   c.restore();
 }
-{ const _reset = World.reset; World.reset = function (o) { this.traps.length = 0; return _reset.call(this, o); }; }
-{ const _update = World.update; World.update = function (dt) { _update.call(this, dt); if (!this.traps.length || G.st === 'over') return; for (const e of this.traps) if (!e.dead) e.update(dt, this); this.traps = this.traps.filter(e => !e.dead); }; }
+{ const _reset = World.reset; World.reset = function (o) { this.traps.length = 0; this.windLock = null; return _reset.call(this, o); }; }
+{ const _update = World.update; World.update = function (dt) { _update.call(this, dt); if (!this.traps.length || G.st === 'over') return; this.litSpills(); for (const e of this.traps) if (!e.dead) e.update(dt, this); this.traps = this.traps.filter(e => !e.dead); }; }
 { const _canGrow = World.canGrow; World.canGrow = function () { return !this.traps.length && _canGrow.call(this); }; }   // a screen resize must not move the map out from under a trap
+/* ---- hooks for the strategy weapons ---- */
+const trapReach = (x, o) => (o.r || 40) + x;
+{ const _award = World.award; World.award = function (owner, tk, pts, cont, cid) {
+    const th = tk.tether; if (th && th.owner === owner && !cont && pts > 0 && cid !== 'tether') { const P = WP.tether, bonus = Math.min(P.maxBonus, Math.abs(tk.x - th.x) * P.bonusPerPx); tk.tether = null; if (bonus >= 1) { pts += bonus; FX.text(tk.x, tk.y - 80, 'TETHER +' + Math.round(bonus), '#7affc8', 22, 1.4); } }
+    return _award.call(this, owner, tk, pts, cont, cid); }; }
+{ const _explode = World.explode; World.explode = function (x, y, o) { const r = _explode.call(this, x, y, o);
+    if (o && ['fire', 'elec', 'nuke'].includes(o.fx)) for (const e of this.traps) if (e.spill && Math.abs(e.spill.x - x) < trapReach(e.spill.half, o)) e.ignite(o.owner, this);
+    return r; }; }
+World.litSpills = function () { for (const e of this.traps) if (e.spill) for (const b of this.blobs) if ((b.kind === 'fire' || b.kind === 'lava') && !b.dead && Math.abs(b.x - e.spill.x) < e.spill.half && Math.abs(b.y - T.surfaceY(b.x, 0)) < 16) { e.ignite(b.owner, this); break; } };
+World.bounceOffWalls = function (p) { for (const e of this.traps) { const W = e.wall; if (!W || e.dead || p.y < W.top) continue;
+    if ((p.px - W.x) * (p.x - W.x) < 0) { p.x = 2 * W.x - p.x; p.vx = -p.vx; SFX.bounce(); FX.ring(W.x, p.y, 3, 24, .2, '#9ad8ff'); } } };
+{ const _zoneTurn = World.zoneTurn; World.zoneTurn = function () { _zoneTurn.call(this); for (const e of this.traps) if (!e.dead && e.onTurn) e.onTurn(this); this.traps = this.traps.filter(e => !e.dead); }; }
+World.settleBounties = function () { for (const e of this.traps) if (!e.dead && e.pay && e.turns === 1) e.pay(this); };
+{ const _setWind = World.setWind; World.setWind = function (mode, first) { if (first) this.windLock = null; _setWind.call(this, mode, first); const L = this.windLock; if (L && L.turns > 0) { L.turns--; this.wind = L.value; this.windMax = Math.max(this.windMax, Math.abs(L.value)); } }; }
 { const _worldDraw = World.draw; World.draw = function (c) { _worldDraw.call(this, c); drawBundleExtras(c); }; }

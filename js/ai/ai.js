@@ -124,10 +124,10 @@ const EVALS = {
 
 /** weapons the bot trusts to deliver a solid direct hit (no terrain tools, traps, gambles or self-buffs) */
 const LOCK_BAN = ['dirtball', 'mud', 'tunneler', 'piston', 'cratering', 'mountain', 'remover', 'digger', 'quicksand', 'glue', 'bpaint', 'wild', 'well', 'twister', 'wreck', 'crawler',
-  /* bundle weapons the bot cannot rely on for a sure hit (spreading, delayed, terrain-shaping or two-stage shots); only Ice Lance and Aftershock stay lock-on safe */
-  'firewall', 'ember', 'volcano', 'balllightning', 'thunderhead', 'sticky', 'bunkerbuster', 'faultline', 'drone', 'gravityslam', 'triplebeam',
-  'molten', 'ironrain', 'steelstorm', 'temblor', 'sinkhole', 'sunspot', 'plasmaarc', 'supernova', 'acidcloud', 'toxicbloom', 'corrosionmine',
-  'cloakshell', 'decoybeacon', 'phaseshift', 'carpetbomber', 'glidebomb', 'skyhook'];
+  /* bundle weapons the bot cannot rely on for a sure hit (spreading, delayed, terrain-shaping or two-stage shots); only Loan Shot stays lock-on safe */
+  'firewall', 'fuelspill', 'volcano', 'balllightning', 'thunderhead', 'sticky', 'bunkerbuster', 'faultline', 'echo', 'swap', 'triplebeam',
+  'molten', 'ironrain', 'steelstorm', 'tether', 'sinkhole', 'sunspot', 'plasmaarc', 'supernova', 'mirrorwall', 'toxicbloom', 'corrosionmine',
+  'windanchor', 'cloakshell', 'decoybeacon', 'phaseshift', 'bountymark', 'glidebomb', 'skyhook'];
 function lockOk(wp) { return !wp.self && !wp.ai.eval && wp.pts >= 20 && !LOCK_BAN.includes(wp.id); }
 /** solid hits the bot owes this match (scaled down for short matches) */
 function aiHitsOwed(me) {
@@ -206,7 +206,7 @@ const AI = {
     const cand = [];
     const okIds = lock ? me.weapons.filter(id => lockOk(WMAP[id])) : [], useLock = lock && okIds.length > 0;
     for (const id of (useLock ? okIds : me.weapons)) {
-      const wp = WMAP[id], mode = wp.ai.mode || 'arc'; let ev = 0, angle = base.angle, power = base.power;
+      const wp = WMAP[firingId(me, id)], mode = wp.ai.mode || 'arc'; let ev = 0, angle = base.angle, power = base.power;
       if (wp.ai.eval) { const r = EVALS[wp.ai.eval](me, enemy, { base, wind, noise, wp }); ev = r.ev; angle = r.angle !== undefined ? r.angle : base.angle; power = r.power !== undefined ? r.power : base.power; }
       else if (mode === 'laser') { ev = los ? wp.ai.val * clamp(1 - noise * .55 / (enemy.r + 6), 0, 1) : 0; angle = dAng; }
       else if (mode === 'rail') { ev = rail ? wp.ai.val * clamp(1 - noise * .55 / (enemy.r + 6), 0, 1) : 0; angle = dAng; }
@@ -220,13 +220,13 @@ const AI = {
     cand.sort((a, b) => b.ev - a.ev);
     const k = Math.min(cand.length, lvl.top);
     const c = cand[Math.floor(Math.pow(Math.random(), 2.2) * k)];
-    const isDirect = (WMAP[c.id].ai.mode === 'laser' || WMAP[c.id].ai.mode === 'rail');
+    const isDirect = (WMAP[firingId(me, c.id)].ai.mode === 'laser' || WMAP[firingId(me, c.id)].ai.mode === 'rail');
     if (useLock) {
       // guaranteed shot: rehearse the noisy aim against the real physics and only commit to one that lands on target.
       // If the best weapon has no clear shot from here, fall back to the next best ones.
       let best = null;
       for (const q of cand.slice(0, 4)) {
-        const wpc = WMAP[q.id], md = wpc.ai.mode;
+        const wpc = WMAP[firingId(me, q.id)], md = wpc.ai.mode;
         if (md === 'laser' || md === 'rail' || wpc.ai.eval) { if (!best && q === cand[0]) best = { d: 0, plan: { id: q.id, angle: (md === 'laser' || md === 'rail') ? wrapAng(q.angle + gauss() * lvl.sdA * .45) : clamp(q.angle + gauss() * lvl.sdA * .45, 1, 179), power: q.power, ev: q.ev, lock: true } }; if (q.ev > 1) break; continue; }
         const gW = wpc.flight.g, wW = wpc.flight.w, sW = wpc.flight.s; let bestD = 1e9, bA = q.angle, bP = q.power;
         for (let n = 0; n < 14; n++) {

@@ -119,14 +119,14 @@ function drawShot(c, p, st, t) {
 
 /* ---- bundle weapons: in-flight looks ---- */
 Object.assign(WSTY, {
-  firewall: { s: 'glob', c: '#ff8a2a', t: 'fire', k: 1.2 }, ember: { s: 'bomb', c: '#ff9a3a', t: 'fire' }, volcano: { s: 'clod', c: '#ff5a1a', t: 'fire', k: 1.3 },
-  icelance: { s: 'slug', c: '#b8ecff', t: 'ice' }, balllightning: { s: 'orb', c: '#7ad8ff', t: 'elec', k: 1.2 }, thunderhead: { s: 'orb', c: '#9a9aff', t: 'elec' },
+  firewall: { s: 'glob', c: '#ff8a2a', t: 'fire', k: 1.2 }, fuelspill: { s: 'glob', c: '#c89a4a', t: 'spark' }, volcano: { s: 'clod', c: '#ff5a1a', t: 'fire', k: 1.3 },
+  windanchor: { s: 'orb', c: '#b8ecff', t: 'spark' }, balllightning: { s: 'orb', c: '#7ad8ff', t: 'elec', k: 1.2 }, thunderhead: { s: 'orb', c: '#9a9aff', t: 'elec' },
   sticky: { s: 'bomb', c: '#ffd24a', t: 'spark' }, bunkerbuster: { s: 'drill', c: '#e8b06a', t: 'dust' }, faultline: { s: 'clod', c: '#ff9a6a', t: 'dust', k: 1.1 },
-  drone: { s: 'rocket', c: '#7affc8', t: 'rocket' }, gravityslam: { s: 'orb', c: '#b08aff', t: 'void' }, triplebeam: { s: 'orb', c: '#c8a0ff', t: 'elec' },
+  echo: { s: 'orb', c: '#ff8aff', t: 'spark' }, swap: { s: 'orb', c: '#b08aff', t: 'spark' }, triplebeam: { s: 'orb', c: '#c8a0ff', t: 'elec' },
   molten: { s: 'lava', c: '#ffb04a', t: 'fire' }, ironrain: { s: 'shell', c: '#b8c4e0', t: 'smoke', k: 1.2 }, steelstorm: { s: 'slug', c: '#c8d4f0', t: 'spark' },
-  temblor: { s: 'clod', c: '#d8b06a', t: 'dust' }, sinkhole: { s: 'clod', c: '#b0906a', t: 'dust', k: 1.4 }, aftershock: { s: 'shell', c: '#ffb06a', t: 'smoke', k: 1.3 },
+  tether: { s: 'iron', c: '#7affc8', t: 'spark' }, sinkhole: { s: 'clod', c: '#b0906a', t: 'dust', k: 1.4 }, loanshot: { s: 'nuke', c: '#ff6a6a', t: 'spark' },
   sunspot: { s: 'orb', c: '#ffe27a', t: 'spark' }, plasmaarc: { s: 'orb', c: '#b08aff', t: 'elec' }, supernova: { s: 'nuke', c: '#ff8a4a', t: 'fire', k: 1.2 },
-  acidcloud: { s: 'glob', c: '#b6ff5a', t: 'acid' }, toxicbloom: { s: 'glob', c: '#8aff5a', t: 'acid' }, corrosionmine: { s: 'bomb', c: '#c8ff5a', t: 'spark' },
+  mirrorwall: { s: 'slug', c: '#9ad8ff', t: 'spark' }, toxicbloom: { s: 'glob', c: '#8aff5a', t: 'acid' }, corrosionmine: { s: 'bomb', c: '#c8ff5a', t: 'spark' },
   cloakshell: { s: 'shell', c: '#b8a8ff', t: 'spark' }, decoybeacon: { s: 'orb', c: '#ff8aff', t: 'spark' }, phaseshift: { s: 'orb', c: '#a08aff', t: 'void' },
-  carpetbomber: { s: 'bomb', c: '#d8ff7a', t: 'smoke' }, glidebomb: { s: 'bomb', c: '#9ad8ff', t: 'ice' }, skyhook: { s: 'iron', c: '#ffd8a0', t: 'spark' }
+  bountymark: { s: 'orb', c: '#ffd24a', t: 'spark' }, glidebomb: { s: 'bomb', c: '#9ad8ff', t: 'ice' }, skyhook: { s: 'iron', c: '#ffd8a0', t: 'spark' }
 });

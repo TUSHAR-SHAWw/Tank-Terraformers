@@ -979,27 +979,17 @@ Object.assign(WEAPON_CFG, {
     burnPerSecond: 3,              // points per second to a tank touching a blob
     viscosity: .04,                // how slowly it flows
   },
-  ember: {
+  fuelspill: {
     enabled: true, starter: false, price: 580,
     damage: 1, radius: 1, kick: 1,
     ratingPower: 70, ratingBlast: 30, aiValue: 56, aiReach: 95,
     speed: 1, gravity: 1, wind: 1, hitRadius: 3,
-    blastRadius: 18,               // radius of the shell's own blast
-    blastPts: 10,                  // points at the centre of that blast
-    fireballs: 5,                  // fireballs released at the top of the arc
-    fireballSpread: 38,            // sideways speed between neighbouring fireballs
-    inheritVx: .97,                // share of the shell's sideways speed kept
-    inheritVy: .9,                 // share of the shell's vertical speed kept
-    vyRandom: 30,                  // random vertical speed (+/-)
-    fireballRadius: 26,            // blast radius of each fireball
-    fireballPts: 24,               // points of each fireball
-    burnBlobs: 2,                  // burning blobs left by each fireball
-    burnSpeedMin: 40,              // slowest blob
-    burnSpeed: 160,                // fastest blob
-    burnTime: 2,                   // burn time of a blob (seconds)
-    blobSize: 3,                   // size of a burning blob
-    burnPerSecond: 3,              // points per second to a tank touching a blob
-    viscosity: .05,                // how slowly it flows
+    blastRadius: 20,               // radius of the shell's own blast
+    blastPts: 4,                   // points at the centre of that blast
+    halfWidth: 70,                 // half the width of the pool
+    burnTime: 3,                   // seconds it burns
+    burnPerSecond: 7,              // points per second to a tank in the flames
+    blobSize: 4,                   // size of each flame
   },
   volcano: {
     enabled: true, starter: false, price: 700,
@@ -1020,23 +1010,15 @@ Object.assign(WEAPON_CFG, {
   },
 
   /* ======== TEMPEST PACK ======== */
-  icelance: {
+  windanchor: {
     enabled: true, starter: false, price: 640,
     damage: 1, radius: 1, kick: 1,
     ratingPower: 74, ratingBlast: 24, aiValue: 72, aiReach: 55,
     speed: 1.45, gravity: .55, wind: .35, hitRadius: 2.4,
-    blastRadius: 22,               // radius of the shell's own blast
-    blastPts: 20,                  // points at the centre of that blast
-    pierceDepth: 70,               // pixels it punches through
-    tunnelRadius: 4,               // radius of the hole it leaves
-    shards: 6,                     // ice shards on shattering
-    shardSpread: .5,               // angle between neighbouring shards (radians)
-    shardSpeedMin: 150,            // slowest shard
-    shardSpeedMax: 300,            // fastest shard
-    shardRadius: 14,               // blast radius of a shard
-    shardPts: 9,                   // points of a shard
-    shardLife: 1.1,                // seconds before a shard bursts
-    shardGravity: .8,              // gravity on shards
+    blastRadius: 24,               // radius of the shell's own blast
+    blastPts: 18,                  // points at the centre of that blast
+    maxWind: 7,                    // wind set by a full-power shot
+    turns: 2,                      // turns the wind stays fixed
   },
   balllightning: {
     enabled: true, starter: false, price: 620,
@@ -1118,34 +1100,22 @@ Object.assign(WEAPON_CFG, {
   },
 
   /* ======== ORBIT PACK ======== */
-  drone: {
+  echo: {
     enabled: true, starter: false, price: 640,
     damage: 1, radius: 1, kick: 1,
     ratingPower: 78, ratingBlast: 34, aiValue: 64, aiReach: 90,
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
-    blastRadius: 22,               // radius of the shell's own blast
-    blastPts: 12,                  // points at the centre of that blast
-    droneHeight: 120,              // how high the drone flies above the impact
-    droneSpeed: 560,               // drone speed (px/s)
-    bombs: 6,                      // bombs dropped
-    bombInterval: .16,             // seconds between bombs
-    droneSpread: 46,               // sideways scatter of the bombs
-    bombDropSpeed: 40,             // starting fall speed of a bomb
-    bombRadius: 28,                // blast radius of a bomb
-    bombPts: 14,                   // points of a bomb
+    blastRadius: 20,               // radius of the shell's own blast
+    blastPts: 10,                  // points at the centre of that blast
   },
-  gravityslam: {
+  swap: {
     enabled: true, starter: false, price: 600,
     damage: 1, radius: 1, kick: 0,
     ratingPower: 58, ratingBlast: 100, aiValue: 54, aiReach: 110,
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
-    blastRadius: 20,               // radius of the shell's own blast
+    blastRadius: 22,               // radius of the shell's own blast
     blastPts: 6,                   // points at the centre of that blast
-    slamRange: 150,                // tanks this close (sideways) get lifted
-    liftSpeed: 480,                // upward speed given to a lifted tank
-    hangTime: .55,                 // seconds before the slam
-    slamSpeed: 650,                // downward speed of the slam
-    slamPts: 52,                   // points for a tank slammed on target (falls off with distance)
+    catchRange: 120,               // how near the enemy the shell must land
   },
   triplebeam: {
     enabled: true, starter: false, price: 660,
@@ -1206,18 +1176,16 @@ Object.assign(WEAPON_CFG, {
   },
 
   /* ======== QUAKE PACK ======== */
-  temblor: {
+  tether: {
     enabled: true, starter: false, price: 600,
     damage: 1, radius: 1, kick: 1,
     ratingPower: 62, ratingBlast: 84, aiValue: 50, aiReach: 130,
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
-    blastRadius: 26,               // radius of the shell's own blast
+    blastRadius: 22,               // radius of the shell's own blast
     blastPts: 10,                  // points at the centre of that blast
-    waveReach: 230,                // how far the shockwave runs each way
-    waveSpeed: 520,                // how fast it runs (px/s)
-    wavePts: 52,                   // points for a tank it hits (falls off with distance)
-    waveTip: 260,                  // sideways throw on a tank it hits
-    waveLift: 250,                 // upward throw on a tank it hits
+    catchRange: 110,               // how near the enemy the shell must land
+    bonusPerPx: .5,                // extra points per pixel moved
+    maxBonus: 60,                  // largest bonus
   },
   sinkhole: {
     enabled: true, starter: false, price: 640,
@@ -1231,19 +1199,13 @@ Object.assign(WEAPON_CFG, {
     sinkSpeed: 42,                 // how fast the hole opens downward (px/s)
     sinkPts: 42,                   // points for a tank caught above the hole
   },
-  aftershock: {
+  loanshot: {
     enabled: true, starter: false, price: 660,
     damage: 1, radius: 1, kick: 1,
     ratingPower: 78, ratingBlast: 70, aiValue: 66, aiReach: 105,
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
-    blastRadius: 62,               // radius of the shell's own blast
-    blastPts: 46,                  // points at the centre of that blast
-    echo1Radius: 50,               // second blast: smaller and weaker
-    echo1Pts: 20,
-    echo2Radius: 40,               // third blast
-    echo2Pts: 12,
-    echoOffsets: 26,               // how far off center the extra blasts land
-    echoDelay: .32,                // seconds between the blasts
+    blastRadius: 90,               // radius of the shell's own blast
+    blastPts: 100,                 // points at the centre of that blast
   },
 
   /* ======== NOVA PACK ======== */
@@ -1285,25 +1247,15 @@ Object.assign(WEAPON_CFG, {
   },
 
   /* ======== VENOM PACK ======== */
-  acidcloud: {
+  mirrorwall: {
     enabled: true, starter: false, price: 600,
     damage: 1, radius: 1, kick: 1,
     ratingPower: 66, ratingBlast: 72, aiValue: 50, aiReach: 130,
     speed: 1, gravity: 1, wind: 1, hitRadius: 3,
-    blastRadius: 20,               // radius of the shell's own blast
+    blastRadius: 22,               // radius of the shell's own blast
     blastPts: 8,                   // points at the centre of that blast
-    cloudHeight: 150,              // how far above the impact the cloud forms
-    cloudMinY: 50,                 // highest the cloud can be
-    cloudMaxY: 360,                // lowest the cloud can be
-    duration: 3.4,                 // seconds the effect lasts
-    interval: .075,                // seconds between blobs, bolts or drops
-    cloudHalfWidth: 120,           // half the width of the cloud
-    dropSpeed: 80,                 // starting fall speed of a drop
-    dropRadius: 12,                // blast radius of each drop
-    dropPts: 6,                    // points of each drop
-    dropCarve: 1.4,                // crater size multiplier of each drop
-    dropGravity: 1.1,              // gravity on the drops
-    dropWind: .15,                 // wind effect on the drops
+    height: 230,                   // height of the barrier
+    turns: 4,                      // turns it lasts
   },
   toxicbloom: {
     enabled: true, starter: false, price: 620,
@@ -1364,20 +1316,15 @@ Object.assign(WEAPON_CFG, {
   },
 
   /* ======== SKYFALL PACK ======== */
-  carpetbomber: {
+  bountymark: {
     enabled: true, starter: false, price: 640,
     damage: 1, radius: 1, kick: 1,
     ratingPower: 88, ratingBlast: 48, aiValue: 70, aiReach: 120,
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
     blastRadius: 22,               // radius of the shell's own blast
-    blastPts: 10,                  // points at the centre of that blast
-    bombs: 8,                      // bombs dropped
-    pathHalf: 80,                  // half the length of the bomb line
-    planeY: 70,                    // height the plane flies at
-    planeSpeed: 520,               // plane speed (px/s)
-    bombDrop: 60,                  // starting fall speed of a bomb
-    bombRadius: 40,                // blast radius of a bomb
-    bombPts: 14,                   // points of a bomb
+    blastPts: 8,                   // points at the centre of that blast
+    markHalfWidth: 60,             // half the width of the marked ground
+    bountyPts: 80,                 // points if the enemy stays
   },
   glidebomb: {
     enabled: true, starter: false, price: 660,

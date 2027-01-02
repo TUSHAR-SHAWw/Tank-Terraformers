@@ -145,7 +145,8 @@ Thirty extra weapons (85 in total) are sold only in ten bundles of three, in the
 Prices are 1480 to 1560 coins per bundle (about 20% under the separate value of its three weapons, which the card shows crossed out).
 Buying a bundle adds all three weapon ids to `Save.owned`, so saves carry over; the unlock window (`Store.revealBundle`) lists all three at once.
 Bundle weapons never enter the normal weapon stock or the random-weapon ad (`lockedPool()` in `js/data/save.js` skips any weapon with a `bundle` tag). In the draft they show as locked with the bundle name in the tooltip.
-Each bundle weapon has its numbers in `js/weapon-config.js` (appended with `Object.assign(WEAPON_CFG, …)`), its behaviour in `js/weapons/bundle-weapons.js`, an icon in `js/ui/icons.js`, a shot look in `js/world/shots.js` and a sound profile in `js/core/audio.js`. The bot treats most of them as unreliable for a lock-on shot (`LOCK_BAN` in `js/ai/ai.js`); only Ice Lance and Aftershock stay lock-on safe.
+Each bundle weapon has its numbers in `js/weapon-config.js` (appended with `Object.assign(WEAPON_CFG, …)`), its behaviour in `js/weapons/bundle-weapons.js`, an icon in `js/ui/icons.js`, a shot look in `js/world/shots.js` and a sound profile in `js/core/audio.js`. The bot treats most of them as unreliable for a lock-on shot (`LOCK_BAN` in `js/ai/ai.js`); only Loan Shot stays lock-on safe.
+Strategy weapons (Tether, Fuel Spill, Wind Anchor, Mirror Wall, Bounty Mark, Swap, Loan Shot, Echo) hook `World` at the end of `bundle-weapons.js`; Loan Shot and Echo resolve through `firingId()` in `js/weapons/core.js`.
 Cloak Shell and Decoy Beacon work through `bundleAimTarget()` (in `js/weapons/bundle-weapons.js`): the bot aims 120 to 180 px beside a cloaked tank, or at the fake tank, for one shot, then the effect is consumed.
 
 ## Shop prices and the random-weapon ad

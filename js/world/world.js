@@ -572,6 +572,7 @@ const World = {
     if (p.frozen) return;
     p.vy += GRAV * p.g * dt; p.vx += this.wind * WINDK * p.w * dt;
     p.px = p.x; p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (this.bounceOffWalls) this.bounceOffWalls(p);
     if (p.trail && ((p.t * 180 | 0) & 1) === 0) { p.trl.push(p.x, p.y); if (p.trl.length > (p.tlen || 28)) p.trl.splice(0, 2); }
     if (WSTY[p.wid]) this.shotTrail(p, WSTY[p.wid]); else if (p.size > 3 && Math.random() < .35) FX.spark(p.x, p.y, rnd(TAU), rnd(10, 40), rnd(.15, .3), 1.4, p.color, 0);
     if (p.onApex && !p.apexed && p.vy > 0 && p.t > .06) { p.apexed = true; p.onApex(p, this); if (p.dead) return; }

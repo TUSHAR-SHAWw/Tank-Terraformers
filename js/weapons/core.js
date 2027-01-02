@@ -10,8 +10,10 @@ const WP = {};
 function def(id, name, o) { o.id = id; o.name = name; if (!applyWeaponCfg(o)) return; WEAPONS.push(o); WMAP[id] = o; }   // weapon-config.js applies the tuning and drops switched-off weapons
 
 const pivOf = t => t && t.mdl ? (t.mdl.pvw || t.mdl.pv) * (t.mdl.sc || 1) : 19, barOf = t => t && t.mdl ? t.mdl.bl * (t.mdl.sc || 1) : 26;
+/** the weapon that really fires: an unpaid Loan Shot forces a Standard Shell, and Echo copies the enemy's last weapon */
+const firingId = (t, id = t.sel) => { if (t.loan) return 'shell'; if (id !== 'echo') return id; const f = World.enemyOf(t); return f && f.lastWid && WMAP[f.lastWid] ? f.lastWid : 'shell'; };
 const aimOf = (t, off = 0) => {
-  const wp = WMAP[t.sel], a = (t.angle + off) * DEG, sp = t.power * SPEED * (wp ? wp.flight.s : 1), pv = pivOf(t), bl = barOf(t);   // wp.flight.s: this weapon's muzzle-speed multiplier
+  const wp = WMAP[firingId(t)], a = (t.angle + off) * DEG, sp = t.power * SPEED * (wp ? wp.flight.s : 1), pv = pivOf(t), bl = barOf(t);   // wp.flight.s: this weapon's muzzle-speed multiplier
   const px = t.x + Math.sin(t.tilt) * pv, py = t.y - Math.cos(t.tilt) * pv;
   return { x: px + Math.cos(a) * bl, y: py - Math.sin(a) * bl, dx: Math.cos(a), dy: -Math.sin(a), vx: Math.cos(a) * sp, vy: -Math.sin(a) * sp, speed: sp };
 };

@@ -70,6 +70,7 @@ function beginTurn() {
   me.fuelMax = (me.mdl ? me.mdl.moves : 4) * TUNE.movement.fuelPerMove; me.fuel = me.fuelMax; me.walk = 0; me.drive = 0; me.vo = 0;
   if (me.entombed) { if (World.isBuried(me)) { me.fuel = TUNE.movement.fuelPerMove; FX.text(me.x, me.y - 74, 'DIGGING OUT', '#e8c89a', 22, 1.4); } else me.entombed = null; }
   trapsAtTurnStart(me);
+  if (me.loan) FX.text(me.x, me.y - 96, 'LOAN DUE: STANDARD SHELL', '#ff6a6a', 22, 1.8);
   if (!me.weapons.includes(me.sel)) me.sel = me.weapons[0];
   G.st = me.ai ? 'ai' : 'aim'; G.quietT = 0; G.busyT = 0;
   if (me.ai) {
@@ -87,10 +88,11 @@ function beginTurn() {
 function fireNow() {
   const me = G.me;
   if (!(G.st === 'aim' || G.st === 'ai') || !me.sel) return;
-  const wp = WMAP[me.sel], i = me.weapons.indexOf(me.sel); if (i < 0) return;
+  const wid = firingId(me), wp = WMAP[wid], i = me.weapons.indexOf(me.sel); if (i < 0) return;
   if (G.practice) { const now = performance.now(); if (now < G.fireAt) return; G.fireAt = now + (G.rapid ? 90 : 0); }
   me.drive = 0; me.walk = 0;
-  if (!G.practice) me.weapons.splice(i, 1); me.lastDmg = lockOk(wp); me.stats.shots++; me.turnPts = 0; me.hitThisShot = false; me.impactSet = false; me.recoil = 1;
+  if (!G.practice) me.weapons.splice(i, 1);
+  const picked = me.sel; me.sel = me.lastWid = wid; me.loan = false; me.lastDmg = lockOk(wp); me.stats.shots++; me.turnPts = 0; me.hitThisShot = false; me.impactSet = false; me.recoil = 1;
   G.fired++; G.st = (G.practice && G.rapid) ? 'aim' : 'busy'; G.pend = G.practice; G.busyT = 0; G.quietT = 0; hideTip();
   World.digOut(me); T.cause = me;
   FX.text(me.x, me.y - 70, wp.name, wp.color, 20, 1.3);
@@ -99,6 +101,7 @@ function fireNow() {
   const a = aimOf(me); if (!wp.self) { for (let k = 0; k < 6; k++) FX.spark(a.x, a.y, Math.atan2(a.dy, a.dx) + rnd(-.4, .4), rnd(60, 200), rnd(.1, .25), 2, '#ffe9a0'); }
   World.curWid = wp.id; World.cfgId = me.cid = wp.id; 
   wp.fire(World, me, a);
+  if (G.practice) me.sel = picked;
   if (!G.practice) buildTray();
 }
 function endTurn() {
@@ -112,7 +115,7 @@ function endTurn() {
   if (me.turnPts <= -15) banner('SELF-HIT!', Math.round(me.turnPts) + ' points', 1300, '#ff6a7a');
   else if (me.turnPts >= 90) banner('DEVASTATING!', '+' + Math.round(me.turnPts) + ' points', 1500, me.color);
   else if (me.turnPts >= 55) banner('GREAT SHOT', '+' + Math.round(me.turnPts) + ' points', 1300, me.color);
-  if (!G.practice && G.tanks.every(t => !t.weapons.length)) { finish(); return; }
+  if (!G.practice && G.tanks.every(t => !t.weapons.length)) { World.settleBounties(); finish(); return; }
   World.zoneTurn(); if (!G.practice) { World.setWind(Cfg.wind); G.cur = 1 - G.cur; }     // practice: same shooter, same wind
   beginTurn();
 }

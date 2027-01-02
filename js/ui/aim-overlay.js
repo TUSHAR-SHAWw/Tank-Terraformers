@@ -27,7 +27,7 @@ function drawAimOverlay(c) {
     c.stroke(); c.globalAlpha = 1;
   }
   // full trajectory preview up to the landing point
-  const wp = WMAP[t.sel], mode = wp && wp.ai.mode;
+  const wp = WMAP[firingId(t)], mode = wp && wp.ai.mode;
   if (wp && wp.self && wp.ai.eval !== 'hop') { c.restore(); return; }
   if (mode === 'laser' || mode === 'rail') {
     let d = 0, ex = a.x, ey = a.y; while (d < 1600) { d += 6; ex = a.x + a.dx * d; ey = a.y + a.dy * d; if (ex < -20 || ex > VW + 20 || ey > VH || T.solid(ex, ey)) break; }
