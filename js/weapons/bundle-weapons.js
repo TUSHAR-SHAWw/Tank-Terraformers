@@ -313,7 +313,31 @@ const TACTICS = {
   plasmaarc:     ['while you are behind on score',                   (o, t) => o.score < t.score],
   supernova:     ['if it is one of your last three weapons',         (o, t, held) => held <= 3],
 };
-for (const id in TACTICS) if (WMAP[id]) WMAP[id].desc += ` Scores ${Math.round(WP[id].tacticBonus * 100)}% more ${TACTICS[id][0]}.`;
+for (const id in TACTICS) if (WMAP[id]) WMAP[id].desc += ` Advantage: ${Math.round(WP[id].tacticBonus * 100)}% more damage ${TACTICS[id][0]}.`;
+/* the other new weapons: their advantage in words, with the numbers read from weapon-config.js */
+const ADVANTAGES = {
+  bunkerbuster:  P => 'its deep blasts hit through hills and cover',
+  molten:        P => 'leaves a hard ramp that can block the enemy\'s shots',
+  sinkhole:      P => 'works from under the tank and drops it into a deep hole',
+  sunspot:       P => 'waits on the map for the whole match',
+  corrosionmine: P => 'waits on the map for the whole match and catches a tank driving past',
+  phaseshift:    P => `passes through ${P.pierceDepth} px of ground to reach a hidden tank`,
+  skyhook:       P => `adds up to ${P.fallPts} drop points to the blast`,
+  cloakshell:    P => `the enemy gets no aim guide on its next turn, and the bot aims ${P.aimErrorMin} to ${P.aimErrorMax} px wide`,
+  decoybeacon:   P => 'the bot and auto-aim go for the fake tank on the next turn',
+  fuelspill:     P => `stays all match, then burns for ${P.burnTime} seconds when fire or electricity lights it`,
+  windanchor:    P => `you choose the wind (up to ${P.maxWind}) for the next ${P.turns} turns`,
+  echo:          P => 'uses the enemy\'s weapons, even ones you do not own',
+  swap:          P => 'takes the enemy\'s position and puts it in yours',
+  tether:        P => `your next hit gains up to ${P.maxBonus} points`,
+  loanshot:      P => 'one of the strongest blasts in the game',
+  mirrorwall:    P => `blocks and returns shells for ${P.turns} turns`,
+  bountymark:    P => `${P.bountyPts} points, and the enemy must spend fuel to escape`,
+  overcharge:    P => `your next hit scores ${Math.round(P.bonus * 100)}% more`,
+  thornguard:    P => `an enemy who hits you loses ${Math.round(P.reflect * 100)}% of what it scores`,
+  siphon:        P => 'pins the enemy in place, ready for your traps',
+};
+for (const id in ADVANTAGES) if (WMAP[id]) WMAP[id].desc += ` Advantage: ${ADVANTAGES[id](WP[id])}.`;
 /** score multiplier of weapon `id` for `owner` against `tk`; `held` = weapons in hand counting this one */
 const tacticMult = (id, owner, tk, held) => { const T_ = TACTICS[id]; return T_ && owner && tk !== owner && T_[1](owner, tk, held) ? 1 + WP[id].tacticBonus : 1; };
 
