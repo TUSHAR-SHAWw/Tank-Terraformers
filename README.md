@@ -56,6 +56,8 @@ Active only on CrazyGames (or locally with `?useLocalSdk=true`); everywhere else
 | weapons/fire-energy.js | fire, acid, ice and energy weapons |
 | weapons/tactical-sky.js | tactical, chaos and sky weapons |
 | weapons/traps-paint.js | traps, paint, big terrain, category colours |
+| weapons/bundle-weapons.js | the 30 bundle weapons (sold in the 10 shop bundles); also the cloak ring and decoy drawing, and the bot's cloak/decoy aim target |
+| data/bundles.js | the ten weapon bundles: name, the three weapon ids, price; tags each weapon with its `bundle` |
 | ai/ai.js | bot aiming, drafting, difficulty |
 | ui/icons.js | weapon icons |
 | data/settings.js | game options, starter weapons, ranks |
@@ -136,6 +138,15 @@ Every weapon has three procedural (Web Audio, no audio files) voices, defined in
 Burning napalm/magma, acid and bouncing sleet also make ongoing sounds (`SFX.blob`, `SFX.tink`).
 
 To change or add a weapon's sound, edit its line in `PROF_SRC` (`'launch[:k]|flight[:k]|impact[:k]'`, `none` = silent slot, `k` = strength multiplier) or add a new voice to the `FIRE` / `FLY` / `HIT` tables.
+
+## Weapon bundles
+
+Thirty extra weapons (85 in total) are sold only in ten bundles of three, in the shop's **Bundles** tab (`js/data/bundles.js`, `Store.renderBundles` in `js/ui/store.js`).
+Prices are 1480 to 1560 coins per bundle (about 20% under the separate value of its three weapons, which the card shows crossed out).
+Buying a bundle adds all three weapon ids to `Save.owned`, so saves carry over; the unlock window (`Store.revealBundle`) lists all three at once.
+Bundle weapons never enter the normal weapon stock or the random-weapon ad (`lockedPool()` in `js/data/save.js` skips any weapon with a `bundle` tag). In the draft they show as locked with the bundle name in the tooltip.
+Each bundle weapon has its numbers in `js/weapon-config.js` (appended with `Object.assign(WEAPON_CFG, …)`), its behaviour in `js/weapons/bundle-weapons.js`, an icon in `js/ui/icons.js`, a shot look in `js/world/shots.js` and a sound profile in `js/core/audio.js`. The bot treats most of them as unreliable for a lock-on shot (`LOCK_BAN` in `js/ai/ai.js`); only Ice Lance and Aftershock stay lock-on safe.
+Cloak Shell and Decoy Beacon work through `bundleAimTarget()` (in `js/weapons/bundle-weapons.js`): the bot aims at the stored position or fake tank for one shot, then the effect is consumed.
 
 ## Shop prices and the random-weapon ad
 

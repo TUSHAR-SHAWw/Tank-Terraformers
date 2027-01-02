@@ -34,7 +34,7 @@
 var Loading = (function () {
   var el = document.getElementById('loading'), fill = document.getElementById('ldFill'), pct = document.getElementById('ldPct');
   if (!el) return { on: false, set: function () { }, s: function () { }, frames: function () { return Promise.resolve(); }, done: function () { return Promise.resolve(); } };   // page was replaced (sitelock)
-  var L = { on: true, n: 38, i: 0, shown: 0, target: 0, room: 0, tm: 0 };
+  var L = { on: true, n: 40, i: 0, shown: 0, target: 0, room: 0, tm: 0 };
   function paint() { var v = Math.min(100, Math.floor(L.shown + 0.0001)); fill.style.width = L.shown + '%'; pct.textContent = v + '%'; el.setAttribute('aria-valuenow', v); }
   function tick() {   // the bar glides to its target and creeps a little while a slow step (the SDK) is running, so it never looks frozen
     var cap = Math.min(99, L.target + L.room);
@@ -148,7 +148,7 @@ var Loading = (function () {
   <section id="store" class="screen off">
   <div class="frame">
     <header><h2>SHOP</h2><div id="storeSub"></div></header>
-    <div id="storeTabs"><button class="chip on" data-tab="weapons">Weapons</button><button class="chip" data-tab="paint">Tank paint</button><button class="chip" data-tab="tanks">Tank models</button></div>
+    <div id="storeTabs"><button class="chip on" data-tab="weapons">Weapons</button><button class="chip" data-tab="paint">Tank paint</button><button class="chip" data-tab="tanks">Tank models</button><button class="chip" data-tab="bundles">Bundles</button></div>
     <div class="coinbadge" id="storeBal" style="right:36px;top:26px"><u class="coin"></u><span id="storeCoin">0</span></div>
     <div id="sgrid"></div>
     <div id="storeInfo">Hover a weapon for details. Bought weapons unlock permanently for your drafts.</div>
@@ -219,6 +219,8 @@ var Loading = (function () {
 <script src="js/weapons/fire-energy.js" onload="Loading.s()"></script>
 <script src="js/weapons/tactical-sky.js" onload="Loading.s()"></script>
 <script src="js/weapons/traps-paint.js" onload="Loading.s()"></script>
+<script src="js/weapons/bundle-weapons.js" onload="Loading.s()"></script>
+<script src="js/data/bundles.js" onload="Loading.s()"></script>
 <script src="js/ai/ai.js" onload="Loading.s()"></script>
 <script src="js/ui/icons.js" onload="Loading.s()"></script>
 <script src="js/data/settings.js" onload="Loading.s()"></script>

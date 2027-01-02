@@ -158,7 +158,18 @@ const SFX = (() => {
     twister: 'windUp|wind|gust', wild: 'wildFire|sparkle|wildHit', meteor: 'ignite:1.2|crackle|meteorHit', orbital: 'beacon|beaconFly|lockon',
     dirtball: 'clod:.8|none|dirtHit', mud: 'clod:.7|none|mudHit', tunneler: 'drill:.8|drill|drillHit', piston: 'clunk|hum|slam',
     cratering: 'cannon:1.2|whistle|shell:1.2', rampart: 'clunk:1.2|hum|slam:1.2', riser: 'hydraulic|none|none', dome: 'shield|none|none',
-    jets: 'thrust|none|none', burrower: 'drill:1.1|drill|drillHit', deep: 'crack:.8|zip|deepHit'
+    jets: 'thrust|none|none', burrower: 'drill:1.1|drill|drillHit', deep: 'crack:.8|zip|deepHit',
+    /* bundle weapons (all reuse the voices above) */
+    firewall: 'ignite|crackle|napalmHit', ember: 'mortar|whistle|napalmHit', volcano: 'lava|bubble|magmaHit',
+    icelance: 'crack|zip|iceHit', balllightning: 'charge|buzz|zapHit', thunderhead: 'charge:1.2|buzz|stormHit',
+    sticky: 'clunk|none|heavy', bunkerbuster: 'drill|drill|drillHit', faultline: 'clod|rumble|slam',
+    drone: 'rocket|hiss|rkt', gravityslam: 'void|voidFly|slam', triplebeam: 'beacon|beaconFly|laserHit',
+    molten: 'lava|bubble|magmaHit', ironrain: 'cannon:1.1|whistle|iron', steelstorm: 'salvo:5|zip|ping',
+    temblor: 'clod|rumble|slam', sinkhole: 'clod:1.2|rumble|sand', aftershock: 'cannon:1.3|whistle|heavy',
+    sunspot: 'beacon|none|zapHit', plasmaarc: 'charge:1.1|buzz|stormHit', supernova: 'nuke:1.2|siren|mega',
+    acidcloud: 'squelch|sizzle|acidHit', toxicbloom: 'squelch|hiss|acidHit', corrosionmine: 'glob|none|acidHit',
+    cloakshell: 'shield|crackle|shell', decoybeacon: 'beacon|none|shell', phaseshift: 'void|voidFly|deepHit',
+    carpetbomber: 'mortar:1.2|whistle|crump', glidebomb: 'rocket:.9|hiss|rkt', skyhook: 'chain|hum|iron'
   };
   const PROF = {};
   function prof(id) {

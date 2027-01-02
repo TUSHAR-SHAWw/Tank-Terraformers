@@ -14,13 +14,13 @@ const isPaintOwned = id => { const p = PAINT_BY_ID[id]; return !!p && (p.price =
 const isModelOwned = id => { const m = MODEL_BY_ID[id]; return !!m && (m.price === 0 || Save.models.includes(id)); };
 const priceOf = wp => { if (wp.price != null) return wp.price; const P = TUNE.economy.weaponPrice; return Math.round((P.base + wp.ai.val * P.perAiValue + wp.rad * P.perRadius) * P.scale / P.round) * P.round; };
 const rankOf = () => { let r = RANKS[0][1]; for (const [w, n] of RANKS) if (Save.wins >= w) r = n; return r; };
-const lockedPool = () => WEAPONS.filter(w => !isOwned(w.id)).map(w => w.id);
+const lockedPool = () => WEAPONS.filter(w => !isOwned(w.id) && !w.bundle).map(w => w.id);   // bundle weapons are never in normal stock or the random-weapon ad
 function restock() {
   const p = lockedPool(); for (let i = p.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0;[p[i], p[j]] = [p[j], p[i]]; }
   Save.stock = p.slice(0, STOCK_N); persist();
 }
 function initSave(cfgStr) {   // cfgStr: the saved settings text when it did not come from the browser (CrazyGames data module)
-  Save.owned = Save.owned.filter(id => WMAP[id]); Save.stock = (Save.stock || []).filter(id => WMAP[id]); if (!Save.stock.length) restock();
+  Save.owned = Save.owned.filter(id => WMAP[id]); Save.stock = (Save.stock || []).filter(id => WMAP[id] && !WMAP[id].bundle); if (!Save.stock.length) restock();
   Save.paints = (Save.paints || []).filter(id => PAINT_BY_ID[id]); Save.models = (Save.models || []).filter(id => MODEL_BY_ID[id]);
   let raw = {}; try { raw = JSON.parse(cfgStr != null ? cfgStr : (localStorage.getItem(CFG_KEY) || '{}')); } catch (e) { }
   if (!raw.paint && raw.color) { const m = PAINTS.find(p => p.c === raw.color && p.price === 0); if (m) Cfg.paint = m.id; }

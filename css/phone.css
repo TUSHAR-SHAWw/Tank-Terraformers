@@ -96,3 +96,17 @@
 #stage.phone #myTitle,#stage.phone #myCnt,#stage.phone #opTitle,#stage.phone #opCnt{font-size:13px}
 #stage.phone .gc .lk{font-size:13.5px}
 #stage.phone #btnResume{font-size:21px!important}
+
+/* ---------- bundles tab ---------- */
+#stage.phone #sgrid.bundles{left:10px;right:10px;top:50px;bottom:96px;grid-template-columns:repeat(2,1fr);grid-auto-rows:auto;gap:8px;overflow-y:auto;padding-right:4px}
+#stage.phone .bc{padding:8px 10px;gap:6px}
+#stage.phone .bc .bhead b{font-size:16px}
+#stage.phone .bc .bhead em{font-size:14px}
+#stage.phone .bc .bw img{width:46px;height:46px}
+#stage.phone .bc .bw span{font-size:12px}
+#stage.phone #rwReveal .rv.bundle{max-width:520px;padding:14px 20px}
+#stage.phone #rwReveal .rv.bundle .bt{font-size:22px}
+#stage.phone #rwReveal .br img{width:46px;height:46px}
+#stage.phone #rwReveal .br p{font-size:12.5px}
+#stage.phone #storeTabs .chip{padding:6px 9px;font-size:13px}
+#stage.phone #store header{left:300px;right:110px;top:3px}

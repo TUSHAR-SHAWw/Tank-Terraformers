@@ -14,7 +14,7 @@ const Shop = {
       d.innerHTML = `<img src="${iconURL(wp)}"><span>${wp.name}</span>`;
       const own = isOwned(wp.id); if (!own) { d.classList.add('lock'); d.insertAdjacentHTML('beforeend', '<i class="lk">LOCKED</i>'); }
       d.onclick = () => this.cardClick(wp.id);
-      d.onmouseenter = () => { $('#info').innerHTML = tipHTML(wp) + (own ? '' : `<p style="color:#ffc23a;margin:6px 0 0">Locked. Buy it in the Shop (${priceOf(wp)} coins).</p>`); };
+      d.onmouseenter = () => { const lock = wp.bundle ? `Locked. Comes in the ${BUNDLE_BY_ID[wp.bundle].name} in the Shop (${BUNDLE_BY_ID[wp.bundle].price} coins for all three weapons).` : `Locked. Buy it in the Shop (${priceOf(wp)} coins).`; $('#info').innerHTML = tipHTML(wp) + (own ? '' : `<p style="color:#ffc23a;margin:6px 0 0">${lock}</p>`); };
       g.appendChild(d);
     }
     $('#info').innerHTML = '<h4>Pick your weapons</h4><p style="color:var(--mut);margin:6px 0 0;line-height:1.4">Hover a weapon for details. Each weapon is single-use, and you must fire every weapon you draft. Take turns picking with the opponent.</p>';

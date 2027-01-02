@@ -32,11 +32,12 @@ const Store = {
   render() {
     updateCoinUI();
     $$('#storeTabs .chip').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
-    $('#sgrid').classList.toggle('small', this.tab === 'paint'); $('#sgrid').classList.toggle('tall', this.tab === 'tanks');
+    $('#sgrid').classList.toggle('small', this.tab === 'paint'); $('#sgrid').classList.toggle('tall', this.tab === 'tanks'); $('#sgrid').classList.toggle('bundles', this.tab === 'bundles');
     $('#btnRestock').textContent = 'New stock · ' + RESTOCK_COST; $('#btnRestock').style.display = this.tab === 'weapons' ? '' : 'none'; $('#btnRandomAd').style.display = this.tab === 'weapons' && CG.canOffer() ? '' : 'none'; $('#btnRestockAd').style.display = this.tab === 'weapons' && CG.canOffer() ? '' : 'none'; this.adBtn();
     $('#btnCoinsAd').style.display = this.tab !== 'weapons' && CG.canOffer() ? '' : 'none';
     if (this.tab === 'paint') return this.renderPaint();
     if (this.tab === 'tanks') return this.renderTanks();
+    if (this.tab === 'bundles') return this.renderBundles();
     const own = WEAPONS.filter(w => isOwned(w.id)).length;
     $('#storeSub').textContent = `Rank: ${rankOf()}  ·  ${own}/${WEAPONS.length} weapons unlocked  ·  new stock after every battle`;
     $('#storeInfo').textContent = 'Hover a weapon for details. Bought weapons unlock permanently for your drafts.';
@@ -84,6 +85,40 @@ const Store = {
       d.querySelector('.buy').onclick = () => { if (has) this.equipModel(m.id); else this.buyModel(m.id); };
       g.appendChild(d);
     }
+  },
+  renderBundles() {
+    const g = $('#sgrid'); g.innerHTML = '';
+    const ownN = BUNDLES.filter(b => isBundleOwned(b)).length;
+    $('#storeSub').textContent = `Weapon bundles  ·  ${ownN}/${BUNDLES.length} owned  ·  each unlocks all three weapons for good`;
+    $('#storeInfo').textContent = 'Hover a weapon for details. Each bundle unlocks all three weapons permanently for your drafts.';
+    for (const b of BUNDLES) {
+      const has = isBundleOwned(b), can = Save.coins >= b.price, total = bundleValue(b), col = bundleColor(b), d = document.createElement('div');
+      d.className = 'bc' + (has ? ' sold' : ''); d.style.setProperty('--c', col);
+      d.innerHTML = `<div class="bhead"><b>${b.name}</b><em>${has ? 'OWNED' : `<s>${total}</s> <u class="coin"></u> ${b.price}`}</em></div>
+        <div class="bweap">${b.weapons.map(id => { const wp = WMAP[id]; return `<div class="bw" data-id="${id}" style="--c:${wp.color}"><img src="${iconURL(wp)}"><span>${wp.name}</span></div>`; }).join('')}</div>
+        <button class="buy${has || !can ? ' no' : ''}">${has ? 'OWNED' : `<u class="coin"></u> ${b.price}`}</button>`;
+      d.onmouseenter = () => { $('#storeInfo').innerHTML = `<b style="color:${col}">${b.name}</b> — three weapons for ${b.price} coins (worth ${total}).`; };
+      d.querySelectorAll('.bw').forEach(el => { const wp = WMAP[el.dataset.id], show = () => { $('#storeInfo').innerHTML = `<b style="color:${wp.color}">${wp.name}</b> — ${wp.desc}`; }; el.onmouseenter = show; el.onclick = show; });
+      d.querySelector('.buy').onclick = () => this.buyBundle(b);
+      g.appendChild(d);
+    }
+    g.scrollTop = 0;
+    $('#btnRestock').disabled = !lockedPool().length; this.adBtn();
+  },
+  buyBundle(b) {
+    if (isBundleOwned(b)) return;
+    if (Save.coins < b.price) return this.broke(`<b style="color:#ff8a9a">Not enough coins</b> — you need ${b.price - Save.coins} more for the ${b.name}. Win battles to earn them.`);
+    Save.coins -= b.price; for (const id of b.weapons) if (!Save.owned.includes(id)) Save.owned.push(id);
+    persist(); SFX.pick(); SFX.hit(false); this.render();
+    $('#storeInfo').innerHTML = `<b style="color:${bundleColor(b)}">${b.name}</b> unlocked! All three weapons are now in your weapon draft.`;
+    this.revealBundle(b);
+  },
+  revealBundle(b) {   // the "unlocked" window after buying a bundle: all three weapons in one card
+    const old = $('#rwReveal'); if (old) old.remove();
+    const d = document.createElement('div'); d.id = 'rwReveal'; d.style.setProperty('--c', bundleColor(b));
+    d.innerHTML = `<div class="rv bundle"><small>3 NEW WEAPONS UNLOCKED</small><b class="bt">${b.name}</b><div class="bl">${b.weapons.map(id => { const wp = WMAP[id]; return `<div class="br" style="--c:${wp.color}"><img src="${iconURL(wp)}"><div><b>${wp.name}</b><em>${wp.cat.toUpperCase()}</em><p>${wp.desc}</p></div></div>`; }).join('')}</div><button class="big">AWESOME!</button></div>`;
+    d.onclick = e => { if (e.target === d || e.target.tagName === 'BUTTON') { d.remove(); SFX.ui(); } };
+    $('#store .frame').appendChild(d); SFX.pick();
   },
   equipPaint(id) { Cfg.paint = id; Cfg.color = PAINT_BY_ID[id].c; saveCfg(); SFX.pick(); this.render(); },
   equipModel(id) { Cfg.model = id; saveCfg(); SFX.pick(); this.render(); },

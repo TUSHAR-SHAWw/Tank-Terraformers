@@ -123,7 +123,11 @@ const EVALS = {
 };
 
 /** weapons the bot trusts to deliver a solid direct hit (no terrain tools, traps, gambles or self-buffs) */
-const LOCK_BAN = ['dirtball', 'mud', 'tunneler', 'piston', 'cratering', 'mountain', 'remover', 'digger', 'quicksand', 'glue', 'bpaint', 'wild', 'well', 'twister', 'wreck', 'crawler'];
+const LOCK_BAN = ['dirtball', 'mud', 'tunneler', 'piston', 'cratering', 'mountain', 'remover', 'digger', 'quicksand', 'glue', 'bpaint', 'wild', 'well', 'twister', 'wreck', 'crawler',
+  /* bundle weapons the bot cannot rely on for a sure hit (spreading, delayed, terrain-shaping or two-stage shots); only Ice Lance and Aftershock stay lock-on safe */
+  'firewall', 'ember', 'volcano', 'balllightning', 'thunderhead', 'sticky', 'bunkerbuster', 'faultline', 'drone', 'gravityslam', 'triplebeam',
+  'molten', 'ironrain', 'steelstorm', 'temblor', 'sinkhole', 'sunspot', 'plasmaarc', 'supernova', 'acidcloud', 'toxicbloom', 'corrosionmine',
+  'cloakshell', 'decoybeacon', 'phaseshift', 'carpetbomber', 'glidebomb', 'skyhook'];
 function lockOk(wp) { return !wp.self && !wp.ai.eval && wp.pts >= 20 && !LOCK_BAN.includes(wp.id); }
 /** solid hits the bot owes this match (scaled down for short matches) */
 function aiHitsOwed(me) {
@@ -186,7 +190,8 @@ const AI = {
 
   /** choose weapon + aim for the current position */
   aim(me, lvl, lock) {
-    const enemy = World.enemyOf(me); setMuzzle(me);
+    let enemy = World.enemyOf(me); setMuzzle(me);   // a cloaked tank or a decoy beacon swaps the target the bot aims at
+    const _target = bundleAimTarget(me, enemy); if (_target) enemy = _target;
     const wind = World.wind * (1 + gauss() * lvl.windErr);
     const base = solve(me.x, me.y, enemy, wind, 1);
     const cache = { '1|1|1': base };   // one solution per distinct flight (gravity|wind|speed) among the weapons in hand
