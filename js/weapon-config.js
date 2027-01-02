@@ -1256,7 +1256,6 @@ Object.assign(WEAPON_CFG, {
     blastPts: 30,                  // points at the centre of that blast
     flareRange: 70,                // how close a tank must come for the flare to fire
     flarePts: 40,                  // points of the flare's shot
-    flareLife: 3.2,                // seconds the flare waits before fading
     flareLift: 170,                // upward speed given to the tank it fires at
   },
   plasmaarc: {
@@ -1325,7 +1324,6 @@ Object.assign(WEAPON_CFG, {
     speed: 1, gravity: 1, wind: 1, hitRadius: 4,
     blastRadius: 24,               // radius of the shell's own blast
     blastPts: 24,                  // points at the centre of that blast
-    mineLife: 3.2,                 // seconds the mine waits before going inert
     triggerRange: 72,              // how close a tank must drive for the mine to fire
     coneRange: 150,                // how far the acid cone reaches
     coneSpread: .45,               // spread of the acid cone (radians, +/-)

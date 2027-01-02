@@ -1,6 +1,9 @@
 'use strict';
 // bundle weapons: the 30 weapons sold in the 10 shop bundles (numbers in weapon-config.js, packs in data/bundles.js)
 // Every gameplay number below comes from weapon-config.js (P = this weapon's numbers).
+/* Traps (Sunspot, Corrosion Mine) wait for the whole match. They are kept apart from World.effects, which hold the turn open until they end. */
+const setTrap = e => { e.dead = false; World.traps.push(e); };
+World.traps = [];
 /* ===================== INFERNO PACK ===================== */
 def('firewall', 'Firewall', { cat: 'Fire', color: '#ff7a2a', desc: 'On landing, a line of flame spreads both ways along the ground and keeps burning. Good against a tank that sits still.',
   fire(w, t, a) { const P = WP.firewall; w.proj(shot(t, a, { color: '#ff9a4a', trail: '#ff5a1a', boom: { r: P.blastRadius, pts: P.blastPts, fx: 'fire' },
@@ -191,12 +194,12 @@ def('aftershock', 'Aftershock', { cat: 'Blast', color: '#ffb06a', desc: 'Two ext
       return false; } })); } });
 
 /* ===================== NOVA PACK ===================== */
-def('sunspot', 'Sunspot', { cat: 'Trap', color: '#ffe27a', desc: 'Leaves a bright flare on the ground that fires at any tank that comes near it.',
+def('sunspot', 'Sunspot', { cat: 'Trap', color: '#ffe27a', desc: 'Leaves a bright flare on the ground for the rest of the match. It fires once at any tank that comes near it.',
   fire(w, t, a) { const P = WP.sunspot; w.proj(shot(t, a, { color: '#fff0a0', trail: '#ffb347', boom: { r: P.blastRadius, pts: P.blastPts },
-    onHit(p, w) { BOOM(w, p); const x = clamp(p.x, 20, VW - 20), y = T.surfaceY(x, Math.max(0, p.y - 30));
-      w.effect({ t: 0, update(dt, w) { this.t += dt; if (this.t > P.flareLife) { this.dead = true; return; }
+    onHit(p, w) { BOOM(w, p); const x = clamp(p.x, 20, VW - 20), y0 = T.surfaceY(x, Math.max(0, p.y - 30)); let y = y0;
+      setTrap({ t: 0, update(dt, w) { this.t += dt; y = T.surfaceY(x, 0);   // the flare stays on the ground as it is dug away or piled up
           for (const tk of w.tanks) { const d = hyp(tk.x - x, (tk.y - 12) - (y - 10)); if (d < P.flareRange + tk.r) { SFX.zap(); FX.beam([[x, y - 10], [tk.x, tk.y - 12]], '#ffe27a', 3, .3, '#ffffff'); FX.explosion(tk.x, tk.y - 12, 22, 'std'); FX.flash = Math.max(FX.flash, .2); FX.flashC = '#fff6c8';
-              w.award(p.owner, tk, P.flarePts * clamp(1 - d / (P.flareRange + tk.r), .4, 1), false, p.cid); if (!tk.air) { tk.air = true; tk.vy = Math.min(tk.vy, -P.flareLift); tk.fallBy = null; } this.dead = true; break; } } },
+              w.award(p.owner, tk, P.flarePts * clamp(1 - d / (P.flareRange + tk.r), .4, 1), false, p.cid); if (!tk.air) { tk.air = true; tk.walk = 0; tk.vy = Math.min(tk.vy, -P.flareLift); tk.fallBy = null; } this.dead = true; break; } } },
         draw(c) { const pulse = .7 + .3 * Math.sin(this.t * 12); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y - 8, 0, x, y - 8, 34 * pulse); g.addColorStop(0, 'rgba(255,246,190,.95)'); g.addColorStop(.5, 'rgba(255,200,90,.45)'); g.addColorStop(1, 'rgba(255,160,60,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y - 8, 34 * pulse, 0, TAU); c.fill();
           c.strokeStyle = '#fff3b0'; c.lineWidth = 2; for (let i = 0; i < 6; i++) { const an = this.t * 2 + i * Math.PI / 3; c.beginPath(); c.moveTo(x + Math.cos(an) * 8, y - 8 + Math.sin(an) * 8); c.lineTo(x + Math.cos(an) * (20 + 6 * pulse), y - 8 + Math.sin(an) * (20 + 6 * pulse)); c.stroke(); } c.restore(); } });
       return false; } })); } });
@@ -238,10 +241,10 @@ def('toxicbloom', 'Toxic Bloom', { cat: 'Fire', color: '#8aff5a', desc: 'Bursts 
         draw(c) { const r = P.gasRadius * Math.min(1, (this.t * P.gasSpeed) / P.gasRadius + .35), k = Math.max(0, Math.min(1, this.t * 4, (P.gasTime + .3 - this.t) * 3)); c.save(); c.globalAlpha = .34 * k;
           for (let i = 0; i < 12; i++) { const an = i * 2.1 + this.t * .6, d = r * .55 * ((i % 3) / 2 + .3); c.fillStyle = i % 2 ? '#3a7a2a' : '#5aa83a'; c.beginPath(); c.arc(cx + Math.cos(an) * d, cy + Math.sin(an * 1.3) * d * .6, r * .34, 0, TAU); c.fill(); } c.restore(); } });
       return false; } })); } });
-def('corrosionmine', 'Corrosion Mine', { cat: 'Trap', color: '#c8ff5a', desc: 'A mine that clings to the ground and sprays acid in a cone when a tank drives past.',
+def('corrosionmine', 'Corrosion Mine', { cat: 'Trap', color: '#c8ff5a', desc: 'A mine that clings to the ground for the rest of the match and sprays acid in a cone when a tank drives past.',
   fire(w, t, a) { const P = WP.corrosionmine; w.proj(shot(t, a, { color: '#d8ff8a', trail: '#8aff3a', boom: { r: P.blastRadius, pts: P.blastPts, fx: 'acid' },
-    onHit(p, w) { const x = clamp(p.x, 20, VW - 20), y = T.surfaceY(x, 0); BOOM(w, p);
-      w.effect({ t: 0, update(dt, w) { this.t += dt; if (this.t > P.mineLife) { this.dead = true; return; }
+    onHit(p, w) { const x = clamp(p.x, 20, VW - 20); BOOM(w, p); let y = T.surfaceY(x, 0);
+      setTrap({ t: 0, update(dt, w) { this.t += dt; y = T.surfaceY(x, 0);
           for (const tk of w.tanks) { if (Math.abs(tk.x - x) > P.triggerRange || Math.abs(tk.y - y) > 90) continue;
             const dir = Math.sign(tk.x - x) || 1; SFX.sizzle();
             for (let i = 0; i < 18; i++) { const an = (dir > 0 ? 0 : Math.PI) + rnd(-P.coneSpread, P.coneSpread) - .25, sp = rnd(P.coneSpeedMin, P.coneSpeedMax);
@@ -319,6 +322,10 @@ function drawBundleExtras(c) {
     for (let i = 0; i < 4; i++) { const an = W.time * 3 + i * TAU / 4; c.beginPath(); c.arc(d.x + Math.cos(an) * 34, d.y - 12 + Math.sin(an) * 8, 2.6, 0, TAU); c.fill(); }
     c.restore();
   }
+  for (const e of W.traps) if (!e.dead) e.draw(c);
   c.restore();
 }
+{ const _reset = World.reset; World.reset = function (o) { this.traps.length = 0; return _reset.call(this, o); }; }
+{ const _update = World.update; World.update = function (dt) { _update.call(this, dt); if (!this.traps.length || G.st === 'over') return; for (const e of this.traps) if (!e.dead) e.update(dt, this); this.traps = this.traps.filter(e => !e.dead); }; }
+{ const _canGrow = World.canGrow; World.canGrow = function () { return !this.traps.length && _canGrow.call(this); }; }   // a screen resize must not move the map out from under a trap
 { const _worldDraw = World.draw; World.draw = function (c) { _worldDraw.call(this, c); drawBundleExtras(c); }; }
