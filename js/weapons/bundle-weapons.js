@@ -144,10 +144,9 @@ def('molten', 'Molten Drop', { cat: 'Terrain', color: '#ffb04a', desc: 'A slow b
       w.effect({ t: 0, update(dt, w) { this.t += dt; if (Math.random() < dt * 30) { const x = cx + rnd(-P.rampHalfWidth, P.rampHalfWidth); FX.spark(x, T.surfaceY(x, 0) - rnd(0, P.rampHeight), -Math.PI / 2 + rnd(-.5, .5), rnd(30, 100), rnd(.3, .6), 1.6, '#ffb04a'); } if (this.t > .7) this.dead = true; },
         draw(c) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .35 * Math.max(0, 1 - this.t / .7); c.fillStyle = '#ff8a3a'; for (let i = -P.rampHalfWidth; i <= P.rampHalfWidth; i += 6) { const x = clamp(cx + i, 2, VW - 3), f = 1 - Math.abs(i) / P.rampHalfWidth; if (f > .05) c.fillRect(x - 3, T.surfaceY(x, 0) - P.rampHeight * f, 6, 3); } c.restore(); } });
       return false; } })); } });
-def('ironrain', 'Iron Rain', { cat: 'Sky', color: '#b8c4e0', desc: 'Opens a hatch overhead and drops a row of iron slugs along the end of the shot\'s arc.',
+def('ironrain', 'Iron Rain', { cat: 'Sky', color: '#b8c4e0', desc: 'Opens a hatch overhead and drops a row of iron slugs around where the shot lands.',
   fire(w, t, a) { const P = WP.ironrain; w.proj(shot(t, a, { color: '#c8d0e8', trail: '#8a94b8', boom: { r: P.blastRadius, pts: P.blastPts },
-    update(p, dt, w) { if (!p.arc) p.arc = []; p.arcT = (p.arcT || 0) - dt; if (p.arcT <= 0) { p.arcT = P.arcSample; p.arc.push(p.x); } },
-    onHit(p, w) { BOOM(w, p); const en = w.enemyOf(p.owner), cx = clamp(en.x, 20, VW - 20);   // the row falls along the end of the shot's arc, over the enemy
+    onHit(p, w) { BOOM(w, p); const cx = clamp(p.x, 20, VW - 20);   // the row is centred on the impact point
       const xs = [];
       for (let i = 0; i < P.slugs; i++) xs.push(clamp(cx + (i - (P.slugs - 1) / 2) * (P.rowWidth / Math.max(1, P.slugs - 1)) + rnd(-P.slugJitter, P.slugJitter), 12, VW - 12));
       for (let i = 0; i < P.slugs; i++) w.after(i * P.slugInterval, () => { const x = xs[i]; FX.ring(x, 30, 2, 16, .3, '#c8d0e8');
@@ -254,9 +253,9 @@ def('corrosionmine', 'Corrosion Mine', { cat: 'Trap', color: '#c8ff5a', desc: 'A
       return false; } })); } });
 
 /* ===================== MIRAGE PACK ===================== */
-def('cloakshell', 'Cloak Shell', { cat: 'Tactical', color: '#b8a8ff', desc: 'Hides your tank for one turn, so the bot aims at where you were.',
+def('cloakshell', 'Cloak Shell', { cat: 'Tactical', color: '#b8a8ff', desc: 'Hides your tank for one turn, so the bot has to guess where you are and aims wide.',
   fire(w, t, a) { const P = WP.cloakshell; w.proj(shot(t, a, { color: '#d0c8ff', trail: '#8a7aff', boom: { r: P.blastRadius, pts: P.blastPts },
-    onHit(p, w) { BOOM(w, p); const o = p.owner; if (o) { o.cloak = { x: o.x, y: o.y }; FX.ring(o.x, o.y - 12, 8, 64, .5, '#b8a8ff'); FX.text(o.x, o.y - 74, 'CLOAKED', '#c8b8ff', 22, 1.4); SFX.wfire('cloakshell'); for (let i = 0; i < 16; i++) FX.spark(o.x + rnd(-16, 16), o.y - 14 + rnd(-10, 10), rnd(TAU), rnd(60, 180), rnd(.3, .6), 2, '#c8b8ff', 0); } return false; } })); } });
+    onHit(p, w) { BOOM(w, p); const o = p.owner; if (o) { o.cloak = { error: rnd(P.aimErrorMin, P.aimErrorMax) }; FX.ring(o.x, o.y - 12, 8, 64, .5, '#b8a8ff'); FX.text(o.x, o.y - 74, 'CLOAKED', '#c8b8ff', 22, 1.4); SFX.wfire('cloakshell'); for (let i = 0; i < 16; i++) FX.spark(o.x + rnd(-16, 16), o.y - 14 + rnd(-10, 10), rnd(TAU), rnd(60, 180), rnd(.3, .6), 2, '#c8b8ff', 0); } return false; } })); } });
 def('decoybeacon', 'Decoy Beacon', { cat: 'Smart', color: '#ff8aff', desc: 'Plants a fake tank that draws the bot\'s fire for a turn.',
   fire(w, t, a) { const P = WP.decoybeacon; w.proj(shot(t, a, { color: '#ffb0ff', trail: '#ff4ad8', boom: { r: P.blastRadius, pts: P.blastPts },
     onHit(p, w) { BOOM(w, p); const x = clamp(p.x, 30, VW - 30), y = T.surfaceY(x, 0); World.decoy = { x, y, owner: p.owner };
@@ -294,7 +293,12 @@ def('skyhook', 'Skyhook', { cat: 'Sky', color: '#ffd8a0', desc: 'Grabs a tank an
 /* ---- extras: cloak ring, decoy tank, and what the bot aims at for a cloaked or decoyed enemy ---- */
 function bundleAimTarget(me, enemy) {
   if (!enemy) return null;
-  if (enemy.cloak) { const c = enemy.cloak; enemy.cloak = null; return Object.assign({}, enemy, { x: c.x, y: c.y }); }
+  if (enemy.cloak) {   // the guess is off to one side of the real tank, flipped if that would leave the map
+    const err = enemy.cloak.error; enemy.cloak = null; let dir = Math.random() < .5 ? -1 : 1;
+    if (enemy.x + dir * err < 20 || enemy.x + dir * err > VW - 20) dir = -dir;
+    const x = clamp(enemy.x + dir * err, 20, VW - 20);
+    return Object.assign({}, enemy, { x, y: T.surfaceY(x, 0) });
+  }
   const d = World.decoy;
   if (d && d.owner === enemy) { World.decoy = null; return Object.assign({}, enemy, { x: d.x, y: d.y }); }
   return null;
